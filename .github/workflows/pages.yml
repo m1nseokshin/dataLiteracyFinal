@@ -1,0 +1,28 @@
+# 발표 덱 폴더를 사이트 루트로 배포한다: / = 덱, /script/ = 아이패드 대본
+name: Deploy deck to Pages
+on:
+  push:
+    branches: [data-project-topic-selection]
+    paths: ["outputs/graduate-deck-v3/**", ".github/workflows/pages.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: outputs/graduate-deck-v3
+      - id: deployment
+        uses: actions/deploy-pages@v4
