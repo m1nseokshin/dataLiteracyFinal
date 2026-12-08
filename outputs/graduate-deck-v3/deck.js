@@ -53,10 +53,11 @@
 
   // ---------- 배경: 장면 영상, 대신 보여 줄 색 화면, 기본 템플릿 ----------
   const videos = {}; // key -> <video> 또는 null(파일 없음)
-  // 영상은 시작할 때 통째로 받아 메모리에 둔다. 발표 중에 끊기지 않고, 범위 요청을 못 하는 서버에서도 원하는 초로 옮길 수 있다.
-  async function loadMedia() {
-    const keys = [...new Set(scenes.flatMap((s) => [s.video, s.alt]).filter(Boolean))];
-    await Promise.all(keys.map(async (k) => {
+  // 영상은 통째로 받아 메모리에 둔다. 발표 중에 끊기지 않고, 범위 요청을 못 하는 서버에서도 원하는 초로 옮길 수 있다.
+  // 다 받을 때까지 기다리면 첫 화면이 30초쯤 까맣게 남으므로, 첫 장면에 필요한 것만 기다리고 나머지는 장면 순서대로 뒤에서 받는다.
+  const mediaJobs = {};
+  function loadOne(k) {
+    return mediaJobs[k] ||= (async () => {
       videos[k] = null;
       try {
         let r = null;
@@ -71,9 +72,22 @@
         Object.assign(v, {src: url, muted: true, playsInline: true, preload: "auto"});
         v.setAttribute("muted", ""); v.setAttribute("playsinline", "");
         await new Promise((res) => { v.addEventListener("loadeddata", res, {once: true}); v.addEventListener("error", res, {once: true}); setTimeout(res, 8000); });
-        if (!v.error) videos[k] = v;
+        if (!v.error) { videos[k] = v; mediaArrived(k); }
       } catch { /* 파일이 없으면 색 화면으로 대신한다 */ }
-    }));
+    })();
+  }
+  function loadMedia(first = []) {
+    const queue = [...first, ...scenes.flatMap((s) => [s.video, s.alt])].filter(Boolean);
+    let i = 0;
+    return Promise.all([0, 1].map(async () => { while (i < queue.length) await loadOne(queue[i++]); }));
+  }
+  // 영상이 오기 전에 그 장면에 들어와 색 화면이 떠 있으면, 도착하는 대로 영상으로 바꾼다
+  function mediaArrived(k) {
+    const sc = scenes[cur];
+    if (!sc || sc.template || (sc.video !== k && sc.alt !== k) || !front.querySelector(".ph")) return;
+    const el = background(sc);
+    if (el.tagName !== "VIDEO") return;
+    front.replaceChildren(el); syncVideo(sc, true);
   }
   function placeholder(sc) {
     const d = document.createElement("div");
@@ -487,11 +501,13 @@
 
   // ---------- 시작: #hook-2 같은 주소는 그 장면, 그 비트로 연다 ----------
   addEventListener("DOMContentLoaded", async () => {
-    await loadMedia();
     const m = location.hash.slice(1).match(/^([a-z]+)(?:-(\d+))?$/);
     let i = 0, b = 0;
     if (m) { const k = scenes.findIndex((s) => s.id === m[1]); if (k >= 0) { i = k; b = Math.min(scenes[k].beats.length - 1, Math.max(0, (+m[2] || 1) - 1)); } }
     cur = i; beat = b;
+    const first = [scenes[cur].video, scenes[cur].alt].filter(Boolean);
+    if (first.length) await Promise.race([Promise.all(first.map(loadOne)), new Promise((r) => setTimeout(r, 15000))]);
+    loadMedia(first);
     const el = background(scenes[cur]);
     front.replaceChildren(el); front.style.zIndex = 2;
     front.style.background = scenes[cur].fit ? scenes[cur].fit.bg : "#000";
