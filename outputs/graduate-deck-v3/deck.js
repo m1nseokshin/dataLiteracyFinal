@@ -6,6 +6,7 @@
   const content = window.graduateDeckContent;
   const scenes = window.graduateDeckScenes;
   const TALK = content.talk;
+  const MAIN = scenes.filter((s) => !s.backup).length; // 발표 장표 수(부록 제외)
   const esc = (s) => s.replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 
   // ---------- 소리: 전환마다 짧게 합성한 효과음 ----------
@@ -133,7 +134,7 @@
         <text x="200" y="232" font-size="10" text-anchor="middle" fill="#777">— 계열1   — 계열2</text></svg>
         <div class="bar"></div><div class="pg">1</div>`;
     } else {
-      d.innerHTML = `<h1>질문 있으신가요?</h1><div class="ask"><span class="t"></span></div><div class="bar"></div><div class="pg">${scenes.length}</div>`;
+      d.innerHTML = `<h1>질문 있으신가요?</h1><div class="ask"><span class="t"></span></div><div class="bar"></div><div class="pg">${MAIN}</div>`;
     }
     return d;
   }
@@ -229,24 +230,24 @@
       }).join("");
       return `<svg viewBox="0 0 800 256" style="width:calc(var(--u)*44)"><line x1="${x0}" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="currentColor" stroke-opacity=".5"/>${bars}</svg>`;
     },
-    split: () => {
-      const L = content.panel.lfs, x = (v) => 250 + (v + 20) / 65 * 500;
+    split: (sc, bt) => {
+      const L = content.panel.lfs, x = (v) => 250 + (v + 20) / 65 * 500, rv = !!(bt && bt.reveal);
       const pc = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(Math.round(v)) + "%";
-      const row = (lab, r, yy, col, sub) => `<text x="0" y="${yy + 9}" font-size="26" fill="currentColor">${lab}</text>
+      const row = (lab, r, yy, col, sub, grow = true) => `<text x="0" y="${yy + 9}" font-size="26" fill="currentColor">${lab}</text>
         ${sub ? `<text x="0" y="${yy + 36}" font-size="18" fill="currentColor" fill-opacity=".7">${sub}</text>` : ""}
-        <rect class="grow" x="${Math.min(x(0), x(r.pct))}" y="${yy - 13}" width="${Math.max(3, Math.abs(x(r.pct) - x(0)))}" height="26" fill="${col}" fill-opacity=".9"/>
+        <rect class="${grow ? "grow" : ""}" x="${Math.min(x(0), x(r.pct))}" y="${yy - 13}" width="${Math.max(3, Math.abs(x(r.pct) - x(0)))}" height="26" fill="${col}" fill-opacity=".9"/>
         <text x="${r.pct >= 0 ? x(r.pct) + 12 : x(r.pct) - 12}" y="${yy + 10}" font-size="27" font-weight="700" text-anchor="${r.pct >= 0 ? "start" : "end"}" fill="${col}">${pc(r.pct)}</text>`;
       const [b, s, h] = L.fields;
       return `<svg viewBox="0 0 800 290" style="width:calc(var(--u)*44)">
         <line x1="${x(0)}" x2="${x(0)}" y1="14" y2="284" stroke="currentColor" stroke-opacity=".5" stroke-dasharray="4 6"/>
-        ${row("경영·행정·법", b, 40, "#ffffff")}${row("사회과학", s, 104, "#ffffff")}${row("인문", h, 168, "#ff8a5b", "종교인 제외")}${row("인문", L.humAll, 240, "#ff8a5b", "종교인 포함")}</svg>`;
+        ${row("경영·행정·법", b, 40, "#ffffff", "", !rv)}${row("사회과학", s, 104, "#ffffff", "", !rv)}${row("인문", L.humAll, 168, "#ff8a5b", rv ? "종교인 포함" : "", !rv)}${rv ? row("인문", h, 240, "#ff8a5b", "종교인 제외") : ""}</svg>`;
     },
-    beven: () => {
-      const B = content.panel.lfs.be, x = (a) => 230 + (a - 35) / 25 * 520;
-      const rows = [["경영·행정·법", B["경영·행정·법"]], ["사회과학", B["사회과학"]], ["인문", B["인문"]]].map(([lab, [lo, hi]], i) => {
+    beven: (sc, bt) => {
+      const B = content.panel.lfs.be, x = (a) => 230 + (a - 35) / 25 * 520, n = (bt && bt.show) || 3;
+      const rows = [["경영·행정·법", B["경영·행정·법"]], ["사회과학", B["사회과학"]], ["인문", B["인문"]]].slice(0, n).map(([lab, [lo, hi]], i) => {
         const yy = 40 + i * 70, never = lo == null, col = never ? "#ff8a5b" : "#ffffff";
         return `<text x="0" y="${yy + 9}" font-size="26" fill="currentColor">${lab}</text>
-          <rect class="grow" x="${x(35)}" y="${yy - 12}" width="${(never ? x(60) : x(hi)) - x(35)}" height="24" fill="${col}" fill-opacity="${never ? .45 : .8}"/>
+          <rect class="${!(bt && bt.show) || i === n - 1 ? "grow" : ""}" x="${x(35)}" y="${yy - 12}" width="${(never ? x(60) : x(hi)) - x(35)}" height="24" fill="${col}" fill-opacity="${never ? .45 : .8}"/>
           <text x="${never ? x(60) - 8 : x(hi) + 12}" y="${yy + 10}" font-size="27" font-weight="700" text-anchor="${never ? "end" : "start"}" fill="${col}">${never ? "60세까지 못 찾음" : `${lo}~${hi}세`}</text>`;
       }).join("");
       return `<svg viewBox="0 0 800 240" style="width:calc(var(--u)*44)">
@@ -400,7 +401,7 @@
     sound.init();
     const sc = scenes[cur];
     if (beat < sc.beats.length - 1) go(cur, beat + 1);
-    else if (cur < scenes.length - 1) go(cur + 1, 0);
+    else if (cur < MAIN - 1 || (scenes[cur].backup && cur < scenes.length - 1)) go(cur + 1, 0);
     else if (auto) { auto = false; emit(); }
   }
   function back() {
@@ -439,9 +440,9 @@
   function say(msg) { toast.textContent = msg; toast.hidden = false; toast.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => { toast.style.opacity = 0; setTimeout(() => (toast.hidden = true), 400); }, 1400); }
   function refresh() {
     const sc = scenes[cur], note = content.notes[sc.id] || "";
-    counter.textContent = `${pad(cur + 1)} / ${pad(scenes.length)}`;
+    counter.textContent = sc.backup ? "부록" : `${pad(cur + 1)} / ${pad(MAIN)}`;
     const elapsed = startedAt ? (performance.now() - startedAt) / 1000 : 0;
-    const meta = `${fmt(elapsed)} · ${cur + 1} / ${scenes.length} · ${beat + 1} / ${sc.beats.length} · ${TALK[sc.id]}초${auto ? " · 자동" : ""}`;
+    const meta = `${fmt(elapsed)} · ${sc.backup ? "부록" : `${cur + 1} / ${MAIN}`} · ${beat + 1} / ${sc.beats.length} · ${TALK[sc.id] || 0}초${auto ? " · 자동" : ""}`;
     if (!notes.hidden) { notes.querySelector("p").textContent = note; notes.querySelector(".meta").textContent = meta; }
     if (notesWin && !notesWin.closed) { const d = notesWin.document; d.getElementById("t").textContent = sc.title; d.getElementById("n").textContent = note; d.getElementById("m").textContent = meta; }
     if (!sourcesPanel.hidden) renderSources();
@@ -468,7 +469,7 @@
   }
   overview.querySelector("ol").append(...scenes.map((sc, i) => {
     const li = document.createElement("li"), btn = document.createElement("button");
-    btn.type = "button"; btn.innerHTML = `<span>${pad(i + 1)}</span>${esc(sc.title)}`;
+    btn.type = "button"; btn.innerHTML = `<span>${sc.backup ? "부록" : pad(i + 1)}</span>${esc(sc.title)}`;
     btn.onclick = () => { overview.hidden = true; auto = false; jumpTo(i); };
     li.append(btn); return li;
   }));
@@ -485,7 +486,7 @@
     sound.init();
     switch (k.toLowerCase()) {
       case "home": jumpTo(0); break;
-      case "end": jumpTo(scenes.length - 1); break;
+      case "end": jumpTo(MAIN - 1); break;
       case "n": notes.hidden = !notes.hidden; refresh(); break;
       case "p": openNotesWindow(); break;
       case "s": sourcesPanel.hidden = !sourcesPanel.hidden; refresh(); break;

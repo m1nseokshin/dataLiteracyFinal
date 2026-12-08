@@ -64,7 +64,7 @@ panel["lfs"] = {
     "fields": [{"name": k, "pct": wn[k]["pct"], "ci": wn[k]["ci"], "n": wn[k]["n_ma_obs"]} for k in ("경영·행정·법", "사회과학", "인문")],
     "humAll": {"pct": wa["인문"]["pct"], "ci": wa["인문"]["ci"], "n": wa["인문"]["n_ma_obs"]},
     "hum3034": {"pct": age_w["인문"]["30-34"]["pct"], "ci": age_w["인문"]["30-34"]["ci"]},
-    "clergyShare": lf["religion_share"]["인문"]["석사"], "all": wa["문과 전체"]["pct"],
+    "clergyShare": lf["religion_share"]["인문"]["석사"], "clergyShareBA": lf["religion_share"]["인문"]["학사"], "all": wa["문과 전체"]["pct"],
     "be": {k: be_f(k) for k in ("경영·행정·법", "사회과학", "인문")},
 }
 text = target.read_text()

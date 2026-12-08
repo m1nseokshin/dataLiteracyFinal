@@ -117,14 +117,14 @@
   // 주소 #who-2 → 덱도 같은 장면·비트로 연다
   frame.src = "../index.html" + (location.hash || "");
 
-  let deck = null, content = null, scenes = [], last = "";
+  let deck = null, content = null, scenes = [], main = 0, last = "";
   let running = false, startedAt = 0, acc = 0;
 
   const ready = setInterval(() => {
     const w = frame.contentWindow;
     if (!w || !w.deck || !w.graduateDeckContent) return;
     clearInterval(ready);
-    deck = w.deck; content = w.graduateDeckContent; scenes = deck.scenes;
+    deck = w.deck; content = w.graduateDeckContent; scenes = deck.scenes; main = scenes.filter((s) => !s.backup).length;
     $("#loading").hidden = true;
     buildList(); render(true);
     setInterval(() => render(false), 200); // 덱이 스스로 넘어가도(자동 진행) 따라간다
@@ -139,7 +139,7 @@
     last = key;
     history.replaceState(null, "", `#${sc.id}${b ? "-" + (b + 1) : ""}`);
 
-    $("#page").innerHTML = `${pad(i + 1)}<small>/ ${pad(scenes.length)}</small>`;
+    $("#page").innerHTML = sc.backup ? "부록" : `${pad(i + 1)}<small>/ ${pad(main)}</small>`;
     $("#section").textContent = SECTION_NAME[sc.ch] || "";
     $("#sceneTitle").textContent = sc.title;
     const n = sc.beats.length;
@@ -148,9 +148,9 @@
       : "";
 
     const talk = content.talk[sc.id] || 0;
-    $("#target").textContent = `${talk}초 · 목표 ${fmt(talkUntil(i + 1))}까지`;
+    $("#target").textContent = sc.backup ? "질의응답용 부록" : `${talk}초 · 목표 ${fmt(talkUntil(i + 1))}까지`;
 
-    const nx = scenes[i + 1];
+    const nx = i < main - 1 || sc.backup ? scenes[i + 1] : null;
     $("#next").innerHTML = b < n - 1
       ? `<b>다음 넘김</b> · 같은 장표의 화면 ${b + 2} / ${n}`
       : nx ? `<b>다음 장표 ${pad(i + 2)}</b> · ${esc(nx.title)}<br>${esc(firstSentence(content.notes[nx.id] || ""))}` : "<b>마지막 장표</b>";
@@ -171,7 +171,7 @@
     $("#list ol").append(...scenes.map((sc, i) => {
       const li = document.createElement("li"), btn = document.createElement("button");
       li.dataset.i = i;
-      btn.innerHTML = `<span class="no">${pad(i + 1)}</span><span class="t">${esc(sc.title)}</span>`
+      btn.innerHTML = `<span class="no">${sc.backup ? "부록" : pad(i + 1)}</span><span class="t">${esc(sc.title)}</span>`
         + `<span class="s">${content.talk[sc.id] || 0}초 · 화면 ${sc.beats.length}</span><span class="n">${esc(content.notes[sc.id] || "")}</span>`;
       btn.onclick = () => { deck.jumpTo(i); $("#list").hidden = true; };
       li.append(btn); return li;
