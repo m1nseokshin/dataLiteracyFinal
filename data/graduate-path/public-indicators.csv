@@ -1,0 +1,22 @@
+지표 ID,자료 시점,지표,대상,값,단위,정의·조건,출처 URL
+P01,2024,취업률,일반대학,62.8,%,취업자÷취업대상자. 진학·입대 등의 제외 항목 존재.,https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=294&boardSeq=105011&lev=0&m=020402&opType=N&s=moe
+P02,2024,취업률,대학원,82.1,%,일반·전문·특수대학원 합계. 학위 수준을 나누지 않은 취업률.,https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=294&boardSeq=105011&lev=0&m=020402&opType=N&s=moe
+P03,2023,취업률,일반대학,64.6,%,2024년도 조사 결과의 전년도 비교행.,https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=294&boardSeq=105011&lev=0&m=020402&opType=N&s=moe
+P04,2023,취업률,대학원,82.4,%,2024년도 조사 결과의 전년도 비교행.,https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=294&boardSeq=105011&lev=0&m=020402&opType=N&s=moe
+P05,2024,월 평균소득,일반대학,314.6,만원/월,상세 정보 확인 가능한 건강보험 직장가입자. 입학 전 등 졸업 전 취업자 포함.,https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=294&boardSeq=105011&lev=0&m=020402&opType=N&s=moe
+P06,2024,월 평균소득,대학원 석사,496.2,만원/월,상세 정보 확인 가능한 건강보험 직장가입자. 입학 전 등 졸업 전 취업자 포함.,https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=294&boardSeq=105011&lev=0&m=020402&opType=N&s=moe
+P07,2024,상대임금 지수,한국 성인 대학 졸업자,131.8,고졸=100,만 25~64세. 졸업 직후 집단과 모집단이 다름.,https://www.kedi.re.kr/khome/mobile2/announce/selectAnnounceForm.do?article_sq_no=36504&board_sq_no=3&currentPage=1&selectTp=0
+P08,2024,상대임금 지수,한국 성인 대학원 졸업자,173.5,고졸=100,만 25~64세. 석사·박사를 분리하지 않은 지표.,https://www.kedi.re.kr/khome/mobile2/announce/selectAnnounceForm.do?article_sq_no=36504&board_sq_no=3&currentPage=1&selectTp=0
+P09,2026,학기 수업료,서울과학기술대 일반대학원 공학 석사,3674000,원,주간의 공학 계열 수업료.,https://seoultech.ac.kr/storage/www/ckfinder/files/B4240DBDAEB14AE0807A4C05A4D47AE8.pdf#page=1
+P10,2026,입학금,서울과학기술대 일반대학원 공학 석사,22000,원,입학할 때 한 번.,https://seoultech.ac.kr/storage/www/ckfinder/files/B4240DBDAEB14AE0807A4C05A4D47AE8.pdf#page=1
+P11,2026,학기 수업료,가천대 일반대학원 글로벌 공학·예능 석사,6429000,원,내국인 구간. 외국인 구간과 구분.,https://www.gachon.ac.kr/gusc/3364/subview.do?enc=Zm5jdDF8QEB8JTJGYmJzJTJGZ3VzYyUyRjUwMyUyRjExNjk1OCUyRmFydGNsVmlldy5kbyUzRg%3D%3D
+P12,2026,입학금,가천대 일반대학원,907000,원,입학할 때 한 번.,https://www.gachon.ac.kr/gusc/3364/subview.do?enc=Zm5jdDF8QEB8JTJGYmJzJTJGZ3VzYyUyRjUwMyUyRjExNjk1OCUyRmFydGNsVmlldy5kbyUzRg%3D%3D
+P13,4단계 수정 기본계획,BK21 연구장학금 기준,선발된 지원 대상 석사과정생,1000000,원/월,기간·대상 여부는 사업단별 확인. 장학금 시나리오의 금액 근거.,https://webzine.nrf.re.kr/magazine/2407/img/4%EB%8B%A8%EA%B3%84%20BK21%20%EC%82%AC%EC%97%85%20%EC%88%98%EC%A0%95%20%EA%B8%B0%EB%B3%B8%EA%B3%84%ED%9A%8D.pdf#page=17
+P14,2026,공고 연봉 하한,케이엘피 반도체 공정 신입,3500,만원/년,표시 범위 하한. 실제 제안 연봉과 구분.,https://www.work24.go.kr/wk/a/b/1500/empDetailAuthView.do?infoTypeCd=VALIDATION&infoTypeGroup=tb_workinfoworknet&wantedAuthNo=K180612611120001
+P15,2026,공고 연봉 상한,케이엘피 반도체 공정 신입,4500,만원/년,표시 범위 상한. 실제 제안 연봉과 구분.,https://www.work24.go.kr/wk/a/b/1500/empDetailAuthView.do?infoTypeCd=VALIDATION&infoTypeGroup=tb_workinfoworknet&wantedAuthNo=K180612611120001
+P16,2024,연구원 학위 구성,기업체 연구원 중 학사,60.3,%,재직 연구원 총인원 기준. 신규채용 비중과 구분.,https://www.kistep.re.kr/reportDownload.es?rpt_no=RES0220260021&seq=res_0026P%405#page=34
+P17,2024,연구원 학위 구성,기업체 연구원 중 석사,25.5,%,재직 연구원 총인원 기준. 신규채용 비중과 구분.,https://www.kistep.re.kr/reportDownload.es?rpt_no=RES0220260021&seq=res_0026P%405#page=34
+P18,2024,연구원 학위 구성,기업체 연구원 중 박사,8.3,%,재직 연구원 총인원 기준. 신규채용 비중과 구분.,https://www.kistep.re.kr/reportDownload.es?rpt_no=RES0220260021&seq=res_0026P%405#page=34
+P19,2024,연구원 학위 구성,공공연구기관 연구원 중 학사,14.8,%,재직 연구원 총인원 기준. 신규채용 비중과 구분.,https://www.kistep.re.kr/reportDownload.es?rpt_no=RES0220260021&seq=res_0026P%405#page=34
+P20,2024,연구원 학위 구성,공공연구기관 연구원 중 석사,33.4,%,재직 연구원 총인원 기준. 신규채용 비중과 구분.,https://www.kistep.re.kr/reportDownload.es?rpt_no=RES0220260021&seq=res_0026P%405#page=34
+P21,2024,연구원 학위 구성,공공연구기관 연구원 중 박사,50.5,%,재직 연구원 총인원 기준. 신규채용 비중과 구분.,https://www.kistep.re.kr/reportDownload.es?rpt_no=RES0220260021&seq=res_0026P%405#page=34

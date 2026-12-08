@@ -1,0 +1,53 @@
+/* 발표 내용: 출처, 장표별 발표 시간(초), 대본. (v3: 장면 영상 덱)
+   흐름: 지루한 첫 장표 → 질문 → 배경 → 발견(청년패널, 노동패널) → 문제 → 해결 → 다시 첫 장표.
+   공고 사례는 data/graduate-path/five-career-postings.csv,
+   졸업자 소득·취업률은 docs/03-graduate-path-analysis.md(교육부 2024 졸업자 취업통계),
+   panel은 scripts/yp_analysis.py가 만든 outputs/yp-analysis/summary.json(청년패널 YP2007, 일반대학원 기준)에서 가져왔다. */
+(() => {
+  const source = (label, url, text) => ({label, url, text});
+  const alio = (id) => "https://job.alio.go.kr/mobile2021/recruit/recruitView.do?idx=" + id;
+
+  window.graduateDeckContent = {
+    sources: {
+      cpi: source("통계청 소비자물가지수(2020=100) 연간 총지수", "https://www.index.go.kr/unity/potal/eNara/sub/showStblGams3.do?stts_cd=422601&idx_cd=4226&freq=Y&period=N", "1996~2024년 금액을 2024년 물가 기준으로 환산(scripts/cpi.py)"),
+      "tuition-national": source("서울과학기술대 2024학년도 대학원 등록금 책정표", "https://www.seoultech.ac.kr/storage/www/ckfinder/files/FCAD14A3890C483793D74C9FEC3866E6.pdf", "일반대학원 인문사회 석사 수업료 학기당 3,404,000원, 입학금 22,000원"),
+      "tuition-private": source("고려대 2024학년도 1학기 일반대학원 등록금 일람표", "https://www.korea.ac.kr/sites/ko/files/2024_Registration_fee(grad).pdf", "인문·사회 수업료 학기당 5,237천원, 입학금 1,142천원"),
+      "ai-video": source("장면 영상: AI 생성", "https://dreamina.capcut.com", "배경 영상은 Dreamina Seedance 2.5와 Google Flow Omni 1.2로 생성했습니다. 데이터와 무관한 연출용 화면입니다."),
+      klips: source("한국노동연구원 한국노동패널조사(KLIPS) 1–27차 원자료", "https://www.kli.re.kr/klips", "1998~2024년 전 연령 추적. 인문·사회계열 4년제 학사 3,731명, 석사 435명 분석(scripts/klips_analysis.py)"),
+      lfs: source("국가데이터처 지역별고용조사 2021~2025년 하반기 B형 공공용 마이크로데이터(MDIS)", "https://doi.org/10.23333/PN.50149389.V2.2", "25~64세 4년제·석사 졸업 임금근로자 중 인문학·사회과학·경영행정법 전공, 학사 76,515건·석사 9,578건(해마다 약 1,900건, 같은 사람이 여러 해 들어갈 수 있음). 같은 나이·성별·조사 연도끼리 비교, 가중값 적용(scripts/lfs_analysis.py). 인문 석사의 51%가 종교 관련 종사자(직업 코드 254)라 이들을 뺀 값과 넣은 값을 함께 표시"),
+      yp: source("한국고용정보원 청년패널조사 YP2007 1–14차 원자료", "https://survey.keis.or.kr/yp/ypdownload/List.jsp", "2007년 만 15~29세 10,206명을 2020년까지 매년 추적. 인문·사회계열 4년제 졸업자 2,037명, 그중 일반대학원 석사과정 진학자 70명 분석(scripts/yp_analysis.py, yp_deep.py)"),
+      moe: source("교육부 2024년 고등교육기관 졸업자 취업통계", "https://www.moe.go.kr/boardCnts/viewRenew.do?boardID=294&boardSeq=105011&lev=0&m=020402&opType=N&s=moe", "2023년 8월·2024년 2월 졸업자, 보도자료 첨부(hwpx) 계열별·학교 유형별 표. 일반대학 취업률 62.8%(전년 64.6%), 인문 57.2%(57.6%), 사회 61.5%(62.7%). 일반대학 진학률 8.4%(전년 7.8%), 인문 8.4%(8.5%), 사회 2.8%(2.8%). 진학은 학위 취득 목적의 모든 진학. 월평균 소득 일반대학 314.6만 원, 석사 496.2만 원(입학 전 취업자 포함)"),
+      "embrain-career": source("마크로밀엠브레인 마케팅 리서치 경력 연구원 공고", "https://www.saramin.co.kr/zf_user/jobs/view?rec_idx=54272775", "4년제 졸업 및 경력 2년 이상, 석사 학위 소지자는 경력 1년 인정"),
+      "embrain-entry": source("마크로밀엠브레인 소비자 패널 데이터 리서치 신입 공고", "https://www.saramin.co.kr/zf_user/jobs/view?rec_idx=54327212", "4년제 졸업·예정자, 신입부터 경력 3년 이하"),
+      "cj-insight": source("CJ제일제당 Consumer Insight 공고(2026년 8월)", "https://recruit.cj.net/recruit/ko/recruit/recruit/detail.fo?closeYn=99999&zz_jo_num=J20260831039552", "소비자 조사·인사이트 관련 경력 7년 이상. 학위 조건은 적혀 있지 않음"),
+      kallo: source("깔로 공공·시장 조사 연구원 공고", "https://www.saramin.co.kr/zf_user/jobs/view?rec_idx=53364884", "신입은 관련 인턴 누적 6개월 이상 필요, 석사 우대"),
+      "cj-ux": source("CJ 4DPLEX 몰입형 경험 UX 리서처 공고", "https://pikk.co.kr/job/30845", "관련 석사 이상과 관련 분야 7년 이상, 석·박사 과정 연구경력 포함"),
+      dbdlab: source("디비디랩 주니어 UX 리서처 공고", "https://www.wanted.co.kr/wd/111202", "신입부터 경력 2년까지 지원 가능, 조사 관련 전공 우대"),
+      "kdi-opinion": source("KDI 여론분석팀 연구원 공고", alio("306411"), "학사 학위 취득자, 최소 경력 요구 없음"),
+      "kdi-policy": source("KDI 거시·금융정책연구부 연구원 공고", alio("306411"), "경제·경영 분야 석사 이상 또는 취득예정자"),
+      kwdi: source("한국여성정책연구원 행정원 공고", alio("303981"), "학사 이상"),
+      energy: source("한국에너지공단 에너지정책 연구 전문경력직 공고", alio("305060"), "경제학·기술경영학 박사, 또는 관련 석사 취득 후 관련 실무 2년 이상"),
+    },
+    // 장표별 발표 시간. 합계 210초(3분 30초).
+    talk: {title: 6, agenda: 8, cover: 19, hook: 13, myth: 20, wage: 21, time: 20, who: 13, factors: 10, pain: 13, postings: 13, breakeven: 21, apply: 14, closing: 11, outro: 8},
+    // 청년패널 분석 결과 (일반대학원 진학자 대 미진학자)
+    panel: {"n": 2037, "nGrad": 70, "wage": {"moe": 57.7, "pct": -3.5, "ci": [-12.7, 6.5], "late": -2.0, "lateCi": [-15.3, 13.3]}, "time": {"nongrad": [0.684, 0.74, 0.774, 0.799, 0.797, 0.802, 0.786, 0.773], "grad": [0.203, 0.414, 0.508, 0.542, 0.596, 0.659, 0.738, 0.78]}, "gap": {"peak": 5932}, "breakEven": {"lo": 5.9, "hi": 15.3, "ciHi": 6.5, "years": 30, "base": 3064, "retireYears": 25}, "split": {"hum": {"pct": -12.6, "ci": [-21.9, -2.2], "n": 30, "need": 7.5}, "soc": {"pct": 8.9, "ci": [-6.6, 26.9], "n": 21, "need": 2.6}}, "effects": {"n_people": 1645, "n_grad_people": 51, "items": [{"name": "여성", "pct": -23.1, "ci": [-25.3, -20.7]}, {"name": "수도권 대학", "pct": 17.0, "ci": [13.4, 20.8]}, {"name": "경영·경제 전공", "pct": 9.7, "ci": [5.7, 13.9]}, {"name": "대학원 진학", "pct": -5.3, "ci": [-14.5, 4.8]}, {"name": "아버지 대졸 이상", "pct": 4.9, "ci": [1.4, 8.4]}, {"name": "사회계열", "pct": -1.3, "ci": [-4.6, 2.1]}]}, "robust": [-3.6, -3.5, -3.7, -3.5, 0.1], "interaction": {"diff_pct_points": -21.7, "se": 9.7, "p_value": 0.026, "note": "인문 석사 효과 − 사회 석사 효과(로그 차이 ×100). 6개 하위집단 비교 중 하나"}, "selection": {"gpa_A": {"미진학": {"share": 32.4, "n": 1200}, "진학": {"share": 44.7, "n": 47}}, "capital": {"미진학": {"share": 40.5, "n": 1872}, "진학": {"share": 54.3, "n": 70}}, "father_college": {"미진학": {"share": 34.2, "n": 1872}, "진학": {"share": 44.3, "n": 70}}}, "entry": {"n": 70, "within_2y": 55, "after_4y": 9, "unknown": 2}, "empGap": {"employed_t1_3": -36.3, "employed_t4_6": -19.6, "employed_t7_12": 4.2}, "klips": {"nBA": 3731, "nMA": 435, "years": [1998, 2024], "prem": 10.9, "premCi": [4.4, 17.8], "byAge": [["25-29", 8.0, -2.3, 19.4], ["30-34", 6.4, -1.5, 14.9], ["35-39", 13.4, 5.3, 22.1], ["40-44", 7.4, -1.2, 16.8], ["45-49", 6.9, -3.9, 19.0], ["50-54", 14.0, -0.5, 30.6], ["55-59", 22.1, 5.3, 41.7]], "laterShare": 47, "timingN": 306, "breakEvenAge": 51, "breakEvenNational": 54, "breakEvenPrivate": 57, "breakEvenDiscNoTuition": 57}, "tuition": {"national": 1364, "private": 2209}, "lfs": {"years": [2021, 2025], "nMA": 9578, "nBA": 76515, "fields": [{"name": "경영·행정·법", "pct": 40.1, "ci": [37.3, 43.0], "n": 4246}, {"name": "사회과학", "pct": 16.6, "ci": [12.9, 20.4], "n": 1690}, {"name": "인문", "pct": 2.6, "ci": [-1.1, 6.4], "n": 1767}], "humAll": {"pct": -15.5, "ci": [-17.7, -13.2], "n": 3605}, "hum3034": {"pct": -9.4, "ci": [-16.9, -1.4]}, "clergyShare": 51.0, "all": 13.0, "be": {"경영·행정·법": [38, 39], "사회과학": [44, 45], "인문": [null, null]}}},
+    notes: {
+      title: "데이터리터러시의 이해 기말발표, 신민석입니다.",
+      agenda: "배경, 동향, 직접 따져 본 결과, 결론 순서로 말씀드리겠습니다.",
+      cover: "2024년 조사에서 4년제 졸업자 취업률은 1년 새 1.8%p 떨어졌고, 인문계열은 57.2%였습니다. 인문계열 12명 중 1명은 바로 진학합니다. 대학원, 정말 이득일까요?",
+      hook: "먼저 실제 채용공고입니다. 한 리서치 회사는 경력 2년을 요구하면서, 석사 2년은 경력 1년으로만 쳐줬습니다.",
+      myth: "반면 통계로는 석사가 한 달에 180만 원 더 법니다. 그래서 직접 따져 봤습니다. 노동패널을 보니 석사의 절반 가까이는 학부 졸업 4년이 넘어 석사를 땄습니다. 경력이 섞인 평균입니다.",
+      wage: "청년 2천 명을 12년 따라가며 성별, 전공, 졸업 연차가 같은 사람끼리 비교했습니다. 진학자가 학점도 대학도 더 좋았는데 월급은 높지 않았습니다. 인과 증명은 아니지만 같은 조건의 결과입니다.",
+      time: "대신 시간이 듭니다. 석사에 간 사람이 취업률을 따라잡는 데 7~8년이 걸렸고, 졸업 후 10년 동안 덜 번 돈이 2024년 물가로 약 5,900만 원입니다. 등록금은 따로입니다.",
+      who: "전국 자료로 보면 전공마다 달랐습니다. 경영·행정·법 석사는 40% 더 벌었지만, 인문 석사는 없거나 오히려 적었습니다.",
+      factors: "출신 대학과 집안까지 맞추면, 월급을 가른 건 성별·대학·전공이었고 대학원은 아니었습니다.",
+      pain: "석사가 지름길이 아닌 곳도 있었습니다. 석사를 우대해도 인턴 6개월을 요구했고, 석사 뒤 실무 2년을 더 요구하기도 했습니다.",
+      postings: "그럼 석사가 꼭 필요한 일은 뭘까요. 소비자 조사 신입은 학사로 충분했고, 정책 연구는 경제·경영 석사가 조건이었습니다.",
+      breakeven: "이 추세라면 언제 본전을 찾을까요. 등록금까지 치면 경영·행정·법은 30대 후반, 사회과학은 40대 중반, 인문은 60세까지도 못 찾습니다. 그마저도 석사에 유리하게 잡은 값입니다.",
+      apply: "그래서 권합니다. 관심 공고에서 하고 싶은 업무에 밑줄을 그어 보세요. 그 업무가 석사를 요구하면 대학원, 아니면 먼저 취업입니다.",
+      closing: "돈으로 보면 석사의 값은 전공마다 다릅니다. 그러니 학위보다 하고 싶은 일이 먼저입니다.",
+      outro: "질문 있으신가요? 그 전에 하나만 여쭤 볼게요. 무슨 일을 하고 싶으세요?",
+    },
+  };
+})();

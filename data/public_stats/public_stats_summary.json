@@ -1,0 +1,31 @@
+{
+  "youth_employment": {
+    "series_rows": 136,
+    "period_range": [
+      "202401",
+      "202610"
+    ],
+    "latest": {
+      "period": "202610",
+      "age_group": "15 - 29세",
+      "item": "고용률",
+      "value": "42.9",
+      "unit": "%",
+      "table": "연령별 경제활동인구 총괄"
+    }
+  },
+  "labor_by_occupation": {
+    "rows": 70,
+    "periods": [
+      "202401",
+      "202402"
+    ],
+    "roles": [
+      "디지털 콘텐츠 디자인",
+      "반도체 공정기술",
+      "총무·사무지원",
+      "콘텐츠 마케팅",
+      "프론트엔드 개발"
+    ]
+  }
+}

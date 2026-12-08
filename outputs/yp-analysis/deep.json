@@ -1,0 +1,511 @@
+{
+ "break_even": {
+  "base_annual_manwon": 3064,
+  "median_ba_age": 25.0,
+  "years_after_t10": 25,
+  "gap10_manwon": 5932,
+  "scenarios": [
+   {
+    "growth": 0.0,
+    "discount": 0.0,
+    "tuition": 0,
+    "required_premium_pct": 7.7
+   },
+   {
+    "growth": 0.0,
+    "discount": 0.0,
+    "tuition": 1364,
+    "required_premium_pct": 9.5
+   },
+   {
+    "growth": 0.0,
+    "discount": 0.0,
+    "tuition": 2209,
+    "required_premium_pct": 10.6
+   },
+   {
+    "growth": 0.0,
+    "discount": 0.03,
+    "tuition": 0,
+    "required_premium_pct": 11.1
+   },
+   {
+    "growth": 0.0,
+    "discount": 0.03,
+    "tuition": 1364,
+    "required_premium_pct": 13.7
+   },
+   {
+    "growth": 0.0,
+    "discount": 0.03,
+    "tuition": 2209,
+    "required_premium_pct": 15.3
+   },
+   {
+    "growth": 0.02,
+    "discount": 0.0,
+    "tuition": 0,
+    "required_premium_pct": 5.9
+   },
+   {
+    "growth": 0.02,
+    "discount": 0.0,
+    "tuition": 1364,
+    "required_premium_pct": 7.3
+   },
+   {
+    "growth": 0.02,
+    "discount": 0.0,
+    "tuition": 2209,
+    "required_premium_pct": 8.1
+   },
+   {
+    "growth": 0.02,
+    "discount": 0.03,
+    "tuition": 0,
+    "required_premium_pct": 8.8
+   },
+   {
+    "growth": 0.02,
+    "discount": 0.03,
+    "tuition": 1364,
+    "required_premium_pct": 10.8
+   },
+   {
+    "growth": 0.02,
+    "discount": 0.03,
+    "tuition": 2209,
+    "required_premium_pct": 12.0
+   }
+  ],
+  "ci_upper_pct": 6.5,
+  "years_to_recover_at_ci_upper": 29.8
+ },
+ "split_break_even": {
+  "인문": {
+   "gap10_manwon": 5793,
+   "base_annual_manwon": 2359,
+   "required_premium_pct_optimistic": 7.5
+  },
+  "사회": {
+   "gap10_manwon": 2790,
+   "base_annual_manwon": 3269,
+   "required_premium_pct_optimistic": 2.6
+  }
+ },
+ "heterogeneity": {
+  "경영·경제 전공=예": {
+   "note": "대학원 진학자 8명 미만, 추정 안 함",
+   "n_grad_people": 5
+  },
+  "경영·경제 전공=아니오": {
+   "wage": {
+    "n_people": 1167,
+    "n_grad_people": 46,
+    "pct": -1.2,
+    "ci": [
+     -10.8,
+     9.4
+    ]
+   },
+   "employed_t4_6": {
+    "n_people": 1090,
+    "n_grad_people": 54,
+    "pp": -17.1,
+    "ci": [
+     -28.3,
+     -5.8
+    ]
+   }
+  },
+  "수도권 대학=예": {
+   "wage": {
+    "n_people": 656,
+    "n_grad_people": 26,
+    "pct": -8.4,
+    "ci": [
+     -20.2,
+     5.1
+    ]
+   },
+   "employed_t4_6": {
+    "n_people": 571,
+    "n_grad_people": 32,
+    "pp": -10.6,
+    "ci": [
+     -24.5,
+     3.3
+    ]
+   }
+  },
+  "수도권 대학=아니오": {
+   "wage": {
+    "n_people": 990,
+    "n_grad_people": 25,
+    "pct": -3.5,
+    "ci": [
+     -15.9,
+     10.8
+    ]
+   },
+   "employed_t4_6": {
+    "n_people": 921,
+    "n_grad_people": 30,
+    "pp": -28.8,
+    "ci": [
+     -44.5,
+     -13.2
+    ]
+   }
+  },
+  "학점 A=예": {
+   "wage": {
+    "n_people": 358,
+    "n_grad_people": 14,
+    "pct": -8.2,
+    "ci": [
+     -20.0,
+     5.2
+    ]
+   },
+   "employed_t4_6": {
+    "n_people": 338,
+    "n_grad_people": 20,
+    "pp": -23.5,
+    "ci": [
+     -43.0,
+     -4.0
+    ]
+   }
+  },
+  "학점 A=아니오": {
+   "wage": {
+    "n_people": 705,
+    "n_grad_people": 17,
+    "pct": 3.1,
+    "ci": [
+     -15.5,
+     25.9
+    ]
+   },
+   "employed_t4_6": {
+    "n_people": 615,
+    "n_grad_people": 21,
+    "pp": -20.0,
+    "ci": [
+     -40.4,
+     0.4
+    ]
+   }
+  },
+  "여성=예": {
+   "wage": {
+    "n_people": 936,
+    "n_grad_people": 34,
+    "pct": -0.1,
+    "ci": [
+     -11.8,
+     13.3
+    ]
+   },
+   "employed_t4_6": {
+    "n_people": 904,
+    "n_grad_people": 40,
+    "pp": -15.1,
+    "ci": [
+     -28.2,
+     -2.1
+    ]
+   }
+  },
+  "여성=아니오": {
+   "wage": {
+    "n_people": 712,
+    "n_grad_people": 17,
+    "pct": -10.0,
+    "ci": [
+     -23.0,
+     5.3
+    ]
+   },
+   "employed_t4_6": {
+    "n_people": 590,
+    "n_grad_people": 22,
+    "pp": -28.6,
+    "ci": [
+     -46.0,
+     -11.1
+    ]
+   }
+  },
+  "아버지 대졸 이상=예": {
+   "wage": {
+    "n_people": 559,
+    "n_grad_people": 21,
+    "pct": -8.9,
+    "ci": [
+     -26.9,
+     13.6
+    ]
+   },
+   "employed_t4_6": {
+    "n_people": 485,
+    "n_grad_people": 25,
+    "pp": -26.1,
+    "ci": [
+     -43.7,
+     -8.6
+    ]
+   }
+  },
+  "아버지 대졸 이상=아니오": {
+   "wage": {
+    "n_people": 1088,
+    "n_grad_people": 30,
+    "pct": -1.6,
+    "ci": [
+     -11.4,
+     9.1
+    ]
+   },
+   "employed_t4_6": {
+    "n_people": 1008,
+    "n_grad_people": 37,
+    "pp": -13.8,
+    "ci": [
+     -26.5,
+     -1.2
+    ]
+   }
+  },
+  "사회계열=예": {
+   "wage": {
+    "n_people": 1112,
+    "n_grad_people": 21,
+    "pct": 8.9,
+    "ci": [
+     -6.6,
+     26.9
+    ]
+   },
+   "employed_t4_6": {
+    "n_people": 994,
+    "n_grad_people": 28,
+    "pp": -21.9,
+    "ci": [
+     -36.7,
+     -7.1
+    ]
+   }
+  },
+  "사회계열=아니오": {
+   "wage": {
+    "n_people": 536,
+    "n_grad_people": 30,
+    "pct": -12.6,
+    "ci": [
+     -21.9,
+     -2.2
+    ]
+   },
+   "employed_t4_6": {
+    "n_people": 500,
+    "n_grad_people": 34,
+    "pp": -17.0,
+    "ci": [
+     -31.7,
+     -2.2
+    ]
+   }
+  }
+ },
+ "effects": {
+  "n_people": 1645,
+  "n_grad_people": 51,
+  "items": [
+   {
+    "name": "여성",
+    "pct": -23.1,
+    "ci": [
+     -25.3,
+     -20.7
+    ]
+   },
+   {
+    "name": "수도권 대학",
+    "pct": 17.0,
+    "ci": [
+     13.4,
+     20.8
+    ]
+   },
+   {
+    "name": "경영·경제 전공",
+    "pct": 9.7,
+    "ci": [
+     5.7,
+     13.9
+    ]
+   },
+   {
+    "name": "대학원 진학",
+    "pct": -5.3,
+    "ci": [
+     -14.5,
+     4.8
+    ]
+   },
+   {
+    "name": "아버지 대졸 이상",
+    "pct": 4.9,
+    "ci": [
+     1.4,
+     8.4
+    ]
+   },
+   {
+    "name": "사회계열",
+    "pct": -1.3,
+    "ci": [
+     -4.6,
+     2.1
+    ]
+   }
+  ]
+ },
+ "interaction_humanities": {
+  "diff_pct_points": -21.7,
+  "se": 9.7,
+  "p_value": 0.026,
+  "note": "인문 석사 효과 − 사회 석사 효과(로그 차이 ×100). 6개 하위집단 비교 중 하나"
+ },
+ "selection": {
+  "gpa_A": {
+   "미진학": {
+    "share": 32.4,
+    "n": 1200
+   },
+   "진학": {
+    "share": 44.7,
+    "n": 47
+   }
+  },
+  "capital": {
+   "미진학": {
+    "share": 40.5,
+    "n": 1872
+   },
+   "진학": {
+    "share": 54.3,
+    "n": 70
+   }
+  },
+  "father_college": {
+   "미진학": {
+    "share": 34.2,
+    "n": 1872
+   },
+   "진학": {
+    "share": 44.3,
+    "n": 70
+   }
+  }
+ },
+ "entry_timing": {
+  "n": 70,
+  "within_2y": 55,
+  "after_4y": 9,
+  "unknown": 2
+ },
+ "coverage": {
+  "capital": 1942,
+  "gpa_A": 1247,
+  "father_college": 1942,
+  "log_hh_income": 1933
+ },
+ "major_groups": {
+  "경영·경제": 559,
+  "사회(세부 미상)": 421,
+  "사회과학": 290,
+  "어문": 278,
+  "인문(세부 미상)": 204,
+  "인문과학": 118,
+  "법": 74
+ },
+ "grad_major_groups": null,
+ "robustness": {
+  "자르지 않음(0 초과)": {
+   "n_people": 1649,
+   "n_grad_people": 51,
+   "pct": -3.6,
+   "ci": [
+    -12.7,
+    6.5
+   ]
+  },
+  "30~2,000만 원(기본)": {
+   "n_people": 1648,
+   "n_grad_people": 51,
+   "pct": -3.5,
+   "ci": [
+    -12.7,
+    6.5
+   ]
+  },
+  "50~1,500만 원": {
+   "n_people": 1646,
+   "n_grad_people": 51,
+   "pct": -3.7,
+   "ci": [
+    -12.8,
+    6.4
+   ]
+  },
+  "상하위 1% 눌러 맞춤": {
+   "n_people": 1649,
+   "n_grad_people": 51,
+   "pct": -3.5,
+   "ci": [
+    -12.5,
+    6.4
+   ]
+  },
+  "중앙값 회귀(점추정만)": {
+   "pct": 0.1
+  }
+ },
+ "prediction": {
+  "employed": {
+   "n": 1494,
+   "roc_auc": 0.646,
+   "importance": {
+    "여성": 0.0926,
+    "출생연도": 0.039,
+    "대학원 진학": 0.012,
+    "경영·경제 전공": 0.0105,
+    "가구 근로소득": 0.0083,
+    "아버지 대졸 이상": 0.0073,
+    "어머니 대졸 이상": 0.0072,
+    "학점 A": 0.0013,
+    "사회계열": -0.001,
+    "수도권 대학": -0.0014
+   }
+  },
+  "logw": {
+   "n": 1248,
+   "r2": 0.197,
+   "importance": {
+    "여성": 0.206,
+    "수도권 대학": 0.0746,
+    "가구 근로소득": 0.0565,
+    "경영·경제 전공": 0.0353,
+    "출생연도": 0.0211,
+    "아버지 대졸 이상": 0.0044,
+    "학점 A": 0.0038,
+    "사회계열": 0.0025,
+    "대학원 진학": 0.0009,
+    "어머니 대졸 이상": -0.0003
+   }
+  }
+ }
+}

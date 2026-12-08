@@ -1,0 +1,11 @@
+.env
+.env.local
+__pycache__/
+*.pyc
+.DS_Store
+
+# MDIS 원자료: 공유·재배포 금지(이용 후 파기)
+data/lfs-region/
+# 패널 원자료: 재배포 금지
+data/youth-panel/
+data/klips/

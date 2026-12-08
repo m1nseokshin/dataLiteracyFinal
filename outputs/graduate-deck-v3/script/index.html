@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <title>발표 대본 · 바로 취업 vs 대학원</title>
+  <link rel="stylesheet" href="../vendor/pretendard-variable.css">
+  <style>
+    /* 아이패드 가로 화면 기준. 왼쪽 위 = 실제 덱, 오른쪽 = 대본, 아래 = 넘기기 */
+    :root { --bg: #0e0f12; --card: #17181d; --line: #2a2b31; --text: #f2f2f4; --dim: #9a9aa3; --faint: #5d5e66; --accent: #e0592a; }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.5 "Pretendard Variable", system-ui, sans-serif;
+           -webkit-user-select: none; user-select: none; -webkit-tap-highlight-color: transparent; overflow: hidden;
+           padding: max(16px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
+    #app { height: 100%; display: grid; gap: 16px 24px; grid-template-columns: minmax(0, 46fr) minmax(0, 54fr); grid-template-rows: minmax(0, 1fr) auto; }
+
+    /* 왼쪽: 원본 장표 + 위치 정보 */
+    #left { display: flex; flex-direction: column; gap: 14px; min-height: 0; }
+    #frameBox { position: relative; width: 100%; aspect-ratio: 16 / 9; border-radius: 12px; overflow: hidden; background: #000; border: 1px solid var(--line); flex: none; }
+    #frameBox iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; }
+    #loading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--dim); font-size: 15px; background: #000; }
+    #where { display: flex; align-items: baseline; gap: 14px; }
+    #page { font-size: 44px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1; }
+    #page small { font-size: 20px; color: var(--faint); font-weight: 600; margin-left: 4px; }
+    #section { color: var(--dim); font-size: 15px; font-weight: 600; }
+    #sceneTitle { font-size: 21px; font-weight: 600; line-height: 1.35; letter-spacing: -.01em; word-break: keep-all; }
+    #beats { display: flex; align-items: center; gap: 8px; color: var(--dim); font-size: 15px; font-weight: 600; }
+    #beats i { width: 26px; height: 6px; border-radius: 3px; background: var(--line); }
+    #beats i.done { background: var(--dim); }
+    #beats i.now { background: var(--accent); }
+    #next { margin-top: auto; padding: 12px 14px; border-radius: 10px; background: var(--card); color: var(--dim); font-size: 15px; line-height: 1.45; word-break: keep-all; }
+    #next b { color: var(--text); font-weight: 600; }
+
+    /* 오른쪽: 대본 */
+    #right { display: flex; flex-direction: column; min-height: 0; background: var(--card); border-radius: 16px; padding: 26px 30px; }
+    #timing { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--dim); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+    #timing .left { display: flex; gap: 16px; align-items: center; white-space: nowrap; }
+    #timing .left:last-child { gap: 8px; }
+    #clock { font-size: 24px; color: var(--text); font-weight: 700; min-width: 4.2em; }
+    #clock.over { color: var(--accent); }
+    #timing button { all: unset; cursor: pointer; white-space: nowrap; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--text); font-size: 14px; }
+    #script { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-top: 22px; }
+    #script p { margin: 0 0 .7em; font-size: var(--fs, 30px); line-height: 1.6; letter-spacing: -.01em; font-weight: 500; word-break: keep-all; }
+    #script .cue { display: block; margin: .2em 0 .9em; color: var(--accent); font-size: 15px; font-weight: 700; letter-spacing: .02em; }
+    #sizes { display: flex; gap: 6px; }
+
+    /* 아래: 넘기기 */
+    #nav { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; }
+    #nav button { all: unset; cursor: pointer; text-align: center; padding: 18px 0; border-radius: 14px; background: var(--card); font-size: 20px; font-weight: 700; border: 1px solid var(--line); }
+    #nav button:active { background: #24252b; }
+    #nav #listBtn { padding: 18px 28px; color: var(--dim); font-size: 17px; }
+    #nav #nextBtn { background: #f2f2f4; color: #111; border-color: transparent; }
+    #nav #nextBtn:active { background: #d8d8dc; }
+
+    /* 장표 목록 */
+    #list { position: fixed; inset: 0; background: rgba(10, 11, 14, .97); overflow-y: auto; padding: max(28px, env(safe-area-inset-top)) 6vw 40px; z-index: 5; }
+    #list ol { list-style: none; margin: 0 auto; padding: 0; max-width: 980px; display: grid; gap: 6px; }
+    #list button { all: unset; cursor: pointer; display: grid; grid-template-columns: 3em 1fr auto; gap: 4px 16px; width: 100%; padding: 14px 18px; border-radius: 10px; box-sizing: border-box; }
+    #list button.now { background: #23242a; }
+    #list .no { color: var(--faint); font-weight: 700; font-variant-numeric: tabular-nums; font-size: 20px; }
+    #list .t { font-size: 20px; font-weight: 600; }
+    #list .s { color: var(--dim); font-size: 14px; font-variant-numeric: tabular-nums; }
+    #list .n { grid-column: 2 / -1; color: var(--dim); font-size: 15px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* 세로로 들면 위아래로 쌓는다 */
+    @media (orientation: portrait) {
+      #app { grid-template-columns: 1fr; grid-template-rows: auto minmax(0, 1fr) auto; }
+      #left { display: grid; grid-template-columns: 58% 1fr; gap: 6px 16px; align-items: start; }
+      #frameBox { grid-row: span 4; }
+      #next { display: none; }
+      #nav { grid-column: 1; }
+    }
+    [hidden] { display: none !important; }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <section id="left">
+      <div id="frameBox">
+        <iframe id="deck" title="발표 덱" tabindex="-1"></iframe>
+        <div id="loading">덱 영상을 불러오는 중…</div>
+      </div>
+      <div id="where"><span id="page">01<small>/ 15</small></span><span id="section"></span></div>
+      <div id="sceneTitle"></div>
+      <div id="beats"></div>
+      <div id="next"></div>
+    </section>
+    <section id="right">
+      <div id="timing">
+        <div class="left"><span id="clock">0:00</span><span id="target"></span></div>
+        <div class="left">
+          <div id="sizes"><button id="smaller" aria-label="글자 작게">가−</button><button id="bigger" aria-label="글자 크게">가+</button></div>
+          <button id="timerBtn">시작</button><button id="resetBtn">초기화</button>
+        </div>
+      </div>
+      <div id="script"></div>
+    </section>
+    <nav id="nav">
+      <button id="prevBtn">← 이전</button>
+      <button id="listBtn">목록</button>
+      <button id="nextBtn">다음 →</button>
+    </nav>
+  </div>
+  <nav id="list" hidden aria-label="장표 목록"><ol></ol></nav>
+
+<script>
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const pad = (n) => String(n).padStart(2, "0");
+  const fmt = (s) => `${Math.floor(s / 60)}:${pad(Math.floor(s % 60))}`;
+  const frame = $("#deck");
+  const SECTION_NAME = {1: "Background 배경", 2: "Insight 동향", 3: "Solution 따져 본 결과", 4: "Conclusion 결론"};
+
+  // 주소 #who-2 → 덱도 같은 장면·비트로 연다
+  frame.src = "../index.html" + (location.hash || "");
+
+  let deck = null, content = null, scenes = [], last = "";
+  let running = false, startedAt = 0, acc = 0;
+
+  const ready = setInterval(() => {
+    const w = frame.contentWindow;
+    if (!w || !w.deck || !w.graduateDeckContent) return;
+    clearInterval(ready);
+    deck = w.deck; content = w.graduateDeckContent; scenes = deck.scenes;
+    $("#loading").hidden = true;
+    buildList(); render(true);
+    setInterval(() => render(false), 200); // 덱이 스스로 넘어가도(자동 진행) 따라간다
+  }, 150);
+
+  const talkUntil = (i) => scenes.slice(0, i).reduce((a, s) => a + (content.talk[s.id] || 0), 0);
+
+  function render(force) {
+    const i = deck.cur, b = deck.beat, sc = scenes[i], key = `${i}-${b}`;
+    if (!force && key === last) return;
+    const sceneChanged = !last || last.split("-")[0] !== String(i);
+    last = key;
+    history.replaceState(null, "", `#${sc.id}${b ? "-" + (b + 1) : ""}`);
+
+    $("#page").innerHTML = `${pad(i + 1)}<small>/ ${pad(scenes.length)}</small>`;
+    $("#section").textContent = SECTION_NAME[sc.ch] || "";
+    $("#sceneTitle").textContent = sc.title;
+    const n = sc.beats.length;
+    $("#beats").innerHTML = n > 1
+      ? sc.beats.map((_, k) => `<i class="${k < b ? "done" : k === b ? "now" : ""}"></i>`).join("") + `<span>화면 ${b + 1} / ${n}</span>`
+      : "";
+
+    const talk = content.talk[sc.id] || 0;
+    $("#target").textContent = `${talk}초 · 목표 ${fmt(talkUntil(i + 1))}까지`;
+
+    const nx = scenes[i + 1];
+    $("#next").innerHTML = b < n - 1
+      ? `<b>다음 넘김</b> · 같은 장표의 화면 ${b + 2} / ${n}`
+      : nx ? `<b>다음 장표 ${pad(i + 2)}</b> · ${esc(nx.title)}<br>${esc(firstSentence(content.notes[nx.id] || ""))}` : "<b>마지막 장표</b>";
+
+    if (sceneChanged) {
+      const note = content.notes[sc.id] || "";
+      const cue = n > 1 ? `<span class="cue">말하면서 ${n - 1}번 더 넘김 (화면 ${n}개)</span>` : "";
+      $("#script").innerHTML = cue + `<p>${esc(note)}</p>`;
+      $("#script").scrollTop = 0;
+    }
+    for (const el of $("#list ol").children) el.firstChild.classList.toggle("now", +el.dataset.i === i);
+  }
+
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+  const firstSentence = (s) => (s.match(/^.*?[.?!](\s|$)/) || [s])[0].trim();
+
+  function buildList() {
+    $("#list ol").append(...scenes.map((sc, i) => {
+      const li = document.createElement("li"), btn = document.createElement("button");
+      li.dataset.i = i;
+      btn.innerHTML = `<span class="no">${pad(i + 1)}</span><span class="t">${esc(sc.title)}</span>`
+        + `<span class="s">${content.talk[sc.id] || 0}초 · 화면 ${sc.beats.length}</span><span class="n">${esc(content.notes[sc.id] || "")}</span>`;
+      btn.onclick = () => { deck.jumpTo(i); $("#list").hidden = true; };
+      li.append(btn); return li;
+    }));
+  }
+
+  const next = () => deck && deck.advance();
+  const prev = () => deck && deck.back();
+  $("#nextBtn").onclick = next;
+  $("#prevBtn").onclick = prev;
+  $("#listBtn").onclick = () => { $("#list").hidden = !$("#list").hidden; };
+  $("#list").addEventListener("click", (e) => { if (e.target.id === "list") $("#list").hidden = true; });
+
+  // 좌우로 밀어서 넘기기 (대본 위에서 위아래로 스크롤하는 건 그대로)
+  let sx = 0, sy = 0, st = 0;
+  addEventListener("touchstart", (e) => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now(); }, {passive: true});
+  addEventListener("touchend", (e) => {
+    if (!$("#list").hidden) return;
+    const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - st < 800) dx < 0 ? next() : prev();
+  }, {passive: true});
+  // 키보드·블루투스 리모컨
+  addEventListener("keydown", (e) => {
+    if (["ArrowRight", "PageDown", " ", "ArrowDown"].includes(e.key)) { e.preventDefault(); next(); }
+    else if (["ArrowLeft", "PageUp", "ArrowUp"].includes(e.key)) { e.preventDefault(); prev(); }
+    else if (e.key === "Escape") $("#list").hidden = true;
+  });
+
+  // 연습용 시계
+  const elapsed = () => acc + (running ? (Date.now() - startedAt) / 1000 : 0);
+  $("#timerBtn").onclick = () => {
+    if (running) { acc = elapsed(); running = false; } else { startedAt = Date.now(); running = true; }
+    $("#timerBtn").textContent = running ? "정지" : "시작";
+  };
+  $("#resetBtn").onclick = () => { running = false; acc = 0; $("#timerBtn").textContent = "시작"; };
+  setInterval(() => {
+    const s = elapsed(), c = $("#clock");
+    c.textContent = fmt(s);
+    c.classList.toggle("over", !!deck && s > talkUntil(deck.cur + 1));
+  }, 250);
+
+  // 글자 크기 (기기에 저장)
+  let fs = +localStorage.getItem("scriptFs") || 30;
+  const setFs = (v) => { fs = Math.max(20, Math.min(48, v)); document.documentElement.style.setProperty("--fs", fs + "px"); localStorage.setItem("scriptFs", fs); };
+  setFs(fs);
+  $("#smaller").onclick = () => setFs(fs - 2);
+  $("#bigger").onclick = () => setFs(fs + 2);
+
+  // 발표 중 화면이 꺼지지 않게
+  const lock = () => navigator.wakeLock && navigator.wakeLock.request("screen").catch(() => {});
+  addEventListener("click", lock, {once: true});
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") lock(); });
+})();
+</script>
+</body>
+</html>

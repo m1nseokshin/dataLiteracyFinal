@@ -1,0 +1,167 @@
+/* 장면 목록. 장면 하나 = 배경(장면 영상 또는 기본 템플릿) + 비트별 글.
+   비트의 글: eb(작은 머리말: 지금 무슨 이야기인지), h(큰 제목: 이 장표가 말하는 한 문장), body(풀어 쓴 설명 1~2줄),
+   src(화면 아래 작은 출처), viz(데이터 그림). eb·src를 비트에 안 주면 장면의 eb·src를 쓴다.
+   video: media/<video>.mp4. 파일이 아직 없으면 palette 색 화면으로 대신한다. alt: 그 파일이 없을 때 쓸 다른 영상.
+   enter: 들어올 때 전환 (fade, portal, slam, tear, wipe, fold, daybreak, none).
+   fit: {scale, bg} 영상을 줄여 오른쪽에 붙이고 남는 곳은 bg로 채운다. {shift, bg}는 줄이지 않고 오른쪽으로 shift%만큼 민다. flip: 좌우 반전. vizPanel: 데이터 그림 뒤 반투명 판.
+   until: 그 비트에서 영상을 몇 초까지만 튼다. tone: light = 흰 글자, dark = 검은 글자. scrim: "strong"이면 글자 뒤를 더 어둡게 깐다.
+   제목 안의 [[ ]]는 선택 상자(편집기 핸들)로 강조한다. \n은 줄바꿈.
+   숫자는 content.js의 panel(scripts/deck_panel.py가 분석 결과에서 만든 값)에서 가져온다. */
+(() => {
+  const P = window.graduateDeckContent.panel;
+  const K = P.klips;
+  const L = P.lfs;
+  const F = Object.fromEntries(L.fields.map((r) => [r.name, r]));
+  const BE = L.be;
+  const won = (n) => n.toLocaleString("ko-KR");
+  const pc = (x) => (x > 0 ? "+" : x < 0 ? "−" : "") + Math.abs(x) + "%";
+  const man = (n) => won(Math.round(n / 100) * 100) + "만 원"; // 7861 → 7,900만 원
+  const eff = Object.fromEntries(P.effects.items.map((r) => [r.name, r.pct]));
+  const age = (a) => (a ? `${a}세` : "60세 전에 못 찾는다");
+  const pc1 = (x) => pc(Math.round(x));
+
+  const META = {
+    course: "데이터리터러시의이해 기말발표",
+    author: "202466336 신민석",
+    date: "2026. 12",
+  };
+
+  // 발표 흐름: Background(왜 조사했나) → Insight(보이는 동향) → Solution(직접 따져 본 결과와 앞으로) → Conclusion(그래서 무엇을 할까)
+  const SECTIONS = [
+    ["Background", "떨어지는 취업률, 고민되는 대학원"],
+    ["Insight", "엇갈린 신호: 공고와 통계"],
+    ["Solution", "직접 따져 본 돈과 공고"],
+    ["Conclusion", "학위보다 하고 싶은 일"],
+  ];
+
+  window.graduateDeckSections = SECTIONS;
+  window.graduateDeckScenes = [
+    {
+      id: "title", title: "제목", template: "title",
+      meta: {...META, title: ["바로 취업", "vs 대학원"], subtitle: "돈으로 따져 본 문과 졸업생의 선택"},
+      beats: [{}],
+    },
+    {
+      id: "agenda", title: "목차", template: "agenda", enter: "lift",
+      meta: {...META, heading: "Contents"},
+      agenda: SECTIONS,
+      beats: [{}],
+    },
+    {
+      id: "cover", ch: 1, title: "떨어지는 취업률, 고민되는 대학원", video: "01-cover", enter: "portal", tone: "dark", scrim: "strong",
+      palette: ["#f4dcd6", "#b7cde6"], sources: ["moe", "ai-video"],
+      eb: "왜 이 주제를 골랐나",
+      src: "교육부·한국교육개발원 2024년 고등교육기관 졸업자 취업통계(2023년 8월·2024년 2월 졸업자, 조사 기준일 2024.12.31), 일반대학(4년제) 기준 · 진학은 학위 취득을 목적으로 한 모든 진학",
+      beats: [
+        {h: "4년제 졸업자 취업률,\n1년 새 [[1.8%p]] 떨어졌다", body: "2024년 조사에서 일반대학 졸업자 취업률은 62.8%입니다. 인문계열은 57.2%, 사회계열은 61.5%로 평균보다 낮았습니다.", until: 2.8},
+        {h: "인문계열 4년제 졸업자\n[[12명 중 1명]]은 바로 진학", body: "인문계열 진학률은 8.4%(사회계열 2.8%)로 전년과 비슷했고, 4년제 전체는 7.8%에서 8.4%로 올랐습니다. 그렇다면 취업 대신 대학원, 정말 이득일까요?"},
+      ],
+    },
+    {
+      id: "hook", ch: 2, title: "석사 2년은 경력 1년", video: "02-hook", enter: "slam", tone: "light",
+      palette: ["#b8372d", "#6e1b16"], sources: ["embrain-career"],
+      eb: "실제 채용공고를 보면", src: "마크로밀엠브레인 마케팅 리서치 경력 연구원 채용공고(2026년 6월, 사람인)",
+      beats: [
+        {h: "경력 2년을 뽑는\n리서치 회사 공고", body: "자격: 4년제 졸업, 관련 경력 2년 이상", until: 4.4},
+        {h: "석사 2년은\n경력 [[1년]]으로만 쳐줬다", body: "“석사 학위 소지자는 경력 1년 인정.” 같은 2년이어도 회사에서 보낸 2년만 온전히 인정됩니다."},
+      ],
+    },
+    {
+      id: "myth", ch: 2, title: "석사가 더 번다는 통계의 착시", video: "03-myth", enter: "tear", tone: "dark",
+      palette: ["#f6d04a", "#f2b3ad"], sources: ["moe", "klips"],
+      eb: "통계에서 보이는 동향",
+      beats: [
+        {h: "반면 통계로는 석사가\n한 달에 [[180만 원]] 더 번다", viz: "myth", body: "2024년 졸업자(전 계열) 월평균 소득, 건강보험 직장가입자 기준", src: "교육부·한국교육개발원 2024년 고등교육기관 졸업자 취업통계", until: 0.8},
+        {ch: 3, eb: "직접 따져 보니", h: `그런데 석사의 [[절반 가까이]]는\n학부 졸업 4년이 넘어서 땄다`, body: "그사이 일하며 쌓은 경력이 석사 평균 소득에 섞입니다. 학부를 마치고 곧장 간 사람을 따로 봐야 합니다.",
+         src: `한국노동패널, 학사·석사 졸업 연도가 모두 확인된 문과 석사 ${won(K.timingN)}명 중 ${K.laterShare}%`},
+      ],
+    },
+    {
+      id: "wage", ch: 3, title: "같은 조건이면 석사 월급이 더 높지 않았다", video: "04-wage", enter: "wipe", tone: "light", vizPanel: true,
+      fit: {scale: .8, bg: "radial-gradient(90% 80% at 75% 45%, #5a4634, #21160f 70%)"},
+      palette: ["#b48d5c", "#3b2a1b"], sources: ["yp", "moe"],
+      eb: "졸업 직후 진학한 사람끼리 보면", src: `청년패널 YP2007(2007~2020년 조사), 문과 4년제 졸업자 ${won(P.n)}명 중 일반대학원 석사과정 진학자 ${P.nGrad}명(박사·통합과정 제외), 진학자의 ${Math.round(100 * P.entry.within_2y / P.entry.n)}%가 학부 졸업 2년 안에 진학 · 같은 조건끼리 비교한 결과이며 인과를 증명하지는 않습니다`,
+      beats: [
+        {h: "같은 조건이면\n석사라고 월급이 [[더 높지 않았다]]", body: `문과 졸업자를 졸업 후 12년까지 따라가며 성별, 전공, 졸업 연차가 같은 사람끼리 비교했습니다. 진학자는 학점 A 비율(${Math.round(P.selection.gpa_A["진학"].share)}% 대 ${Math.round(P.selection.gpa_A["미진학"].share)}%)과 수도권 대학 비율이 오히려 더 높았는데도 그랬습니다.`},
+        {h: `전체 평균은 +58%,\n같은 조건에선 [[${pc(P.wage.pct)}]]`, viz: "wage", body: `+58%는 2024년 전 계열 졸업자 평균끼리 비교한 값입니다. 같은 조건의 범위는 ${pc(P.wage.ci[0])} ~ ${pc(P.wage.ci[1])}로, 더 높다고 볼 근거가 없었습니다. 석사를 마쳤을 졸업 7~12년 차만 봐도 결과는 같았습니다(${pc1(P.wage.late)}).`},
+      ],
+    },
+    {
+      id: "time", ch: 3, title: "취업률을 따라잡는 데 10년", video: "05-time", enter: "fold", tone: "light", flip: true, vizPanel: true,
+      palette: ["#e6a54b", "#5e4127"], sources: ["yp", "cpi", "tuition-national", "tuition-private"],
+      eb: "대신 치르는 비용",
+      beats: [
+        {h: "석사 진학자가 취업률을\n따라잡기까지 [[7~8년]]", viz: "time", body: `졸업 1년 차 취업률: 바로 취업 ${Math.round(P.time.nongrad[0] * 100)}%, 석사 진학 ${Math.round(P.time.grad[0] * 100)}%. 같은 조건으로 비교하면 1~3년 차 ${pc1(P.empGap.employed_t1_3)}p, 4~6년 차 ${pc1(P.empGap.employed_t4_6)}p, 7년 차부터는 차이가 없었습니다.`, src: "청년패널, 졸업 후 연차별 취업률(8년 차까지 표시, 그 뒤는 석사 진학자가 40명 미만)"},
+        {h: `졸업 후 10년 동안 덜 번 돈\n약 [[${man(P.gap.peak)}]]`, body: `2024년 물가 기준, 등록금은 따로입니다. 석사 2년 등록금은 국립(서울과기대) 약 ${man(P.tuition.national)}, 사립(고려대) 약 ${man(P.tuition.private)}이 더 듭니다.`,
+         src: "청년패널(연차별 취업률 × 임금 중앙값 × 12, 졸업 후 10년 차까지) · 등록금: 2024학년도 서울과기대·고려대 일반대학원 인문사회 석사 수업료와 입학금"},
+      ],
+    },
+    {
+      id: "who", ch: 3, title: "석사 월급 차이는 전공마다 달랐다", video: "08-split", enter: "tear", tone: "light", vizPanel: true,
+      palette: ["#5f6b5a", "#262b25"], sources: ["lfs", "yp"],
+      eb: "전국 자료로 넓혀 보면", src: `국가데이터처 지역별고용조사 ${L.years[0]}~${L.years[1]}년 하반기(MDIS 공공용), 25~64세 4년제·석사 졸업 임금근로자, 문과 석사 ${won(L.nMA)}건 · 같은 나이·성별·조사 연도끼리 비교(가중) · 한 시점 비교라 일하다 진학한 사람과 특수대학원이 섞여 있고, 인과를 증명하지 않습니다`,
+      beats: [
+        {h: `석사 월급 차이는 전공마다 달랐다\n경영·행정·법 [[${pc1(F["경영·행정·법"].pct)}]], 인문은 없거나 마이너스`, viz: "split", body: `사회과학은 ${pc1(F["사회과학"].pct)}. 인문 석사는 ${Math.round(L.clergyShare)}%가 종교인인데, 빼면 ${pc1(F["인문"].pct)}, 넣으면 ${pc1(L.humAll.pct)}입니다. 30대 초반 인문 석사는 종교인을 빼도 ${pc1(L.hum3034.pct)}로, 같은 사람들을 추적한 청년패널(${pc1(P.split.hum.pct)}, ${P.split.hum.n}명)과 같은 방향입니다.`},
+      ],
+    },
+    {
+      id: "factors", ch: 3, title: "월급을 가르는 건 대학원이 아니었다", video: "09-weights", enter: "wipe", tone: "light", vizPanel: true, flip: true, scrim: "strong",
+      palette: ["#2b2b2e", "#0d0d0f"], sources: ["yp"],
+      eb: "출신 대학·집안까지 맞추면", src: `청년패널, 졸업 연차·조사 연도를 맞춘 회귀분석(${won(P.effects.n_people)}명)`,
+      beats: [
+        {h: "월급을 더 크게 가르는 건\n[[대학원이 아니었다]]", viz: "effects", until: .6, body: `출신 대학·집안 배경까지 함께 넣은 비교에서 여성 ${pc(eff["여성"])}, 수도권 대학 ${pc(eff["수도권 대학"])}, 경영·경제 전공 ${pc(eff["경영·경제 전공"])}. 대학원 진학은 ${pc(eff["대학원 진학"])}로 여기서도 차이가 확인되지 않았습니다.`},
+      ],
+    },
+    {
+      id: "pain", ch: 3, title: "석사가 지름길도 아니다", video: "10-pain", alt: "omni/10-pain-omni-clean", enter: "slam", tone: "light", fit: {shift: 10, bg: "linear-gradient(180deg, #1d4a55 0%, #12303d 50%, #0b1626 100%)"},
+      palette: ["#0e3d3d", "#081a28"], sources: ["kallo", "energy"],
+      eb: "공고를 보니",
+      beats: [
+        {h: "석사를 반기는 공고도\n[[경력]]은 따로 봤다", body: "석사를 우대하거나 요구하는 공고 중에도 실무 경험을 함께 요구한 곳이 있었습니다."},
+        {h: "석사 우대인데도\n[[인턴 6개월]] 필수", body: "신입 지원 자격에 관련 인턴 누적 6개월 이상", src: "깔로 공공·시장 조사 연구원 채용공고(2026년 3월, 사람인)"},
+        {h: "석사를 딴 뒤에\n[[실무 2년]] 더", body: "박사가 아니면 관련 석사 취득 후 관련 실무 2년 이상", src: "한국에너지공단 에너지정책 연구 전문경력직 채용공고(2026년 9월, 잡알리오)"},
+      ],
+    },
+    {
+      id: "postings", ch: 3, title: "석사가 꼭 필요한 일", video: "06-postings", enter: "portal", tone: "light",
+      palette: ["#13203f", "#24355f"], sources: ["embrain-entry", "cj-insight", "kdi-opinion", "kdi-policy"],
+      eb: "그럼 석사가 꼭 필요한 일은?", src: "2026년 채용공고: 마크로밀엠브레인(6월), CJ제일제당(8월), 한국개발연구원(10월, 잡알리오) · 학위 조건이 대비되는 공고를 골라 읽은 사례로, 전체 공고의 대표값은 아닙니다",
+      beats: [
+        {h: "소비자 조사 신입은\n[[학사]]로 충분했다", body: "마크로밀엠브레인 신입은 4년제 졸업이면 지원 가능. CJ제일제당 소비자 인사이트는 학위 조건 없이 관련 경력 7년 이상을 요구했습니다.", until: 7},
+        {h: "정책 연구는\n[[경제·경영 석사]]가 지원 조건", body: "같은 KDI 채용에서도 여론분석은 학사로, 거시·금융정책 연구는 석사 이상만 지원할 수 있었습니다."},
+      ],
+    },
+    {
+      id: "breakeven", ch: 3, title: "본전은 언제 찾나", video: "07-breakeven", enter: "fade", tone: "light", vizPanel: true,
+      fit: {shift: 14, bg: "linear-gradient(180deg, #3a4656 0%, #2a3542 55%, #1d2530 100%)"},
+      palette: ["#2a3a5c", "#0f1626"], sources: ["lfs", "yp", "klips", "cpi", "tuition-national", "tuition-private"],
+      eb: "이 추세라면 앞으로", src: `덜 번 돈: 청년패널 졸업 후 10년 · 나이별 학사 소득: 한국노동패널 ${K.years[0]}~${K.years[1]} · 석사 월급 차이: 지역별고용조사 전공·나이대별(종교인 제외, 가중) · 2024년 물가, 35세부터 메우고 60세 은퇴 가정 · 등록금은 국립(서울과기대)~사립(고려대)`,
+      beats: [
+        {h: `등록금까지 치면 본전은\n경영·행정·법 [[${BE["경영·행정·법"][0]}~${BE["경영·행정·법"][1]}세]]`, viz: "beven", body: `사회과학은 ${BE["사회과학"][0]}~${BE["사회과학"][1]}세, 인문은 60세까지도 못 찾습니다. 졸업 후 10년 동안 덜 번 돈과 등록금을, 전공·나이대별 석사 월급 차이로 메우는 나이입니다.`},
+        {h: "그마저도\n석사에 [[유리하게]] 잡은 값", body: "이 월급 차이에는 일하다 진학한 사람, 특수대학원, 원래 학점과 대학이 더 좋았던 진학자가 섞여 있습니다. 졸업 직후 진학한 같은 사람들을 추적한 청년패널에선 월급 차이가 확인되지 않았습니다."},
+      ],
+    },
+    {
+      id: "apply", ch: 4, title: "내 경우에 대입하기", video: "11-apply", enter: "wipe", tone: "light", scrim: "strong",
+      palette: ["#c98d55", "#553620"], sources: ["kdi-policy"],
+      eb: "그래서 이렇게 해 보세요",
+      beats: [
+        {h: "관심 공고에서\n하고 싶은 업무에 [[밑줄]]", body: "직무 소개와 자격 요건을 나란히 놓고 봅니다. 예: KDI 거시·금융정책연구부 연구원"},
+        {h: "그 업무가 석사를 요구하면 대학원,\n아니면 [[먼저 취업]]", small: true, body: "학위가 목표가 아니라, 그 일을 하는 데 학위가 필요한지가 기준입니다."},
+      ],
+    },
+    {
+      id: "closing", ch: 4, title: "결론", video: "12-closing", enter: "daybreak", tone: "light",
+      palette: ["#e07b4b", "#3a2450"], sources: ["lfs", "yp", "klips"],
+      eb: "그래서 무엇을 먼저 볼까",
+      beats: [
+        {h: "돈으로 보면 석사의 값은\n[[전공]]마다 다르다", body: `석사에 유리하게 잡아도 본전은 경영·행정·법 ${BE["경영·행정·법"][0]}~${BE["경영·행정·법"][1]}세, 사회과학 ${BE["사회과학"][0]}~${BE["사회과학"][1]}세. 인문은 60세 전에 못 찾습니다.`, until: 4},
+        {h: "그러니 학위보다\n[[하고 싶은 일]]이 먼저", body: "그 일이 석사를 요구할 때 대학원에 가세요."},
+      ],
+    },
+    {
+      id: "outro", title: "질문 있으신가요?", template: "outro", enter: "slam",
+      beats: [{}, {typed: "무슨 일을 하고 싶으세요?"}],
+    },
+  ];
+})();

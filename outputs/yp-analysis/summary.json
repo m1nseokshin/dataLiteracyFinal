@@ -1,0 +1,587 @@
+{
+  "people": {
+    "total": 2037,
+    "went_grad": 163,
+    "has_ma": 117,
+    "grad_type": {
+      "1.0": 97,
+      "nan": 24,
+      "2.0": 24,
+      "3.0": 18
+    },
+    "general_grad": 97,
+    "master_grad": 70,
+    "general_program": {
+      "1.0": 70,
+      "2.0": 18,
+      "3.0": 8,
+      "nan": 1
+    },
+    "humanities": 690,
+    "social": 1347,
+    "female": 1173
+  },
+  "person_years_t1_12": 12987,
+  "cleaning": {
+    "wage_answers": 9329,
+    "outliers_removed": 49
+  },
+  "all_grad": {
+    "log_wage_all_years": {
+      "n_obs": 9280,
+      "n_people": 1707,
+      "went_grad": {
+        "coef": 0.0291,
+        "se": 0.0361,
+        "pct_effect": 2.9,
+        "ci95_pct": [
+          -4.1,
+          10.5
+        ]
+      },
+      "female": {
+        "coef": -0.2727,
+        "se": 0.0158,
+        "pct_effect": -23.9,
+        "ci95_pct": [
+          -26.2,
+          -21.5
+        ]
+      },
+      "social": {
+        "coef": 0.0229,
+        "se": 0.0172,
+        "pct_effect": 2.3,
+        "ci95_pct": [
+          -1.1,
+          5.8
+        ]
+      }
+    },
+    "log_wage_t1_3": {
+      "n_obs": 3074,
+      "n_people": 1398,
+      "went_grad": {
+        "coef": 0.0081,
+        "se": 0.047,
+        "pct_effect": 0.8,
+        "ci95_pct": [
+          -8.1,
+          10.5
+        ]
+      },
+      "female": {
+        "coef": -0.2468,
+        "se": 0.0177,
+        "pct_effect": -21.9,
+        "ci95_pct": [
+          -24.5,
+          -19.1
+        ]
+      },
+      "social": {
+        "coef": 0.0149,
+        "se": 0.0187,
+        "pct_effect": 1.5,
+        "ci95_pct": [
+          -2.2,
+          5.3
+        ]
+      }
+    },
+    "log_wage_t4_6": {
+      "n_obs": 2937,
+      "n_people": 1290,
+      "went_grad": {
+        "coef": 0.0303,
+        "se": 0.0421,
+        "pct_effect": 3.1,
+        "ci95_pct": [
+          -5.1,
+          11.9
+        ]
+      },
+      "female": {
+        "coef": -0.264,
+        "se": 0.0186,
+        "pct_effect": -23.2,
+        "ci95_pct": [
+          -25.9,
+          -20.4
+        ]
+      },
+      "social": {
+        "coef": 0.0165,
+        "se": 0.0206,
+        "pct_effect": 1.7,
+        "ci95_pct": [
+          -2.4,
+          5.8
+        ]
+      }
+    },
+    "log_wage_t7_12": {
+      "n_obs": 3269,
+      "n_people": 947,
+      "went_grad": {
+        "coef": 0.0395,
+        "se": 0.0483,
+        "pct_effect": 4.0,
+        "ci95_pct": [
+          -5.4,
+          14.4
+        ]
+      },
+      "female": {
+        "coef": -0.3053,
+        "se": 0.0227,
+        "pct_effect": -26.3,
+        "ci95_pct": [
+          -29.5,
+          -23.0
+        ]
+      },
+      "social": {
+        "coef": 0.0362,
+        "se": 0.0259,
+        "pct_effect": 3.7,
+        "ci95_pct": [
+          -1.5,
+          9.1
+        ]
+      }
+    },
+    "employed_t1_3": {
+      "n_obs": 4595,
+      "n_people": 1777,
+      "went_grad": {
+        "coef_pp": -36.9,
+        "se_pp": 3.5
+      },
+      "female": {
+        "coef_pp": -6.9,
+        "se_pp": 1.8
+      },
+      "social": {
+        "coef_pp": -0.8,
+        "se_pp": 1.9
+      }
+    },
+    "employed_t4_6": {
+      "n_obs": 3930,
+      "n_people": 1559,
+      "went_grad": {
+        "coef_pp": -19.9,
+        "se_pp": 3.7
+      },
+      "female": {
+        "coef_pp": -12.8,
+        "se_pp": 1.7
+      },
+      "social": {
+        "coef_pp": 4.3,
+        "se_pp": 1.9
+      }
+    },
+    "employed_t7_12": {
+      "n_obs": 4462,
+      "n_people": 1113,
+      "went_grad": {
+        "coef_pp": -0.9,
+        "se_pp": 3.6
+      },
+      "female": {
+        "coef_pp": -26.0,
+        "se_pp": 1.9
+      },
+      "social": {
+        "coef_pp": 6.2,
+        "se_pp": 2.5
+      }
+    },
+    "cumulative_gap_manwon": {
+      "1": 1265,
+      "2": 2290,
+      "3": 3213,
+      "4": 4114,
+      "5": 4870,
+      "6": 5203,
+      "7": 5284,
+      "8": 4955,
+      "9": 4915,
+      "10": 4663
+    }
+  },
+  "general_grad": {
+    "log_wage_all_years": {
+      "n_obs": 9046,
+      "n_people": 1667,
+      "went_grad": {
+        "coef": -0.0386,
+        "se": 0.0433,
+        "pct_effect": -3.8,
+        "ci95_pct": [
+          -11.6,
+          4.7
+        ]
+      },
+      "female": {
+        "coef": -0.2751,
+        "se": 0.0159,
+        "pct_effect": -24.0,
+        "ci95_pct": [
+          -26.4,
+          -21.6
+        ]
+      },
+      "social": {
+        "coef": 0.0191,
+        "se": 0.0173,
+        "pct_effect": 1.9,
+        "ci95_pct": [
+          -1.5,
+          5.5
+        ]
+      }
+    },
+    "log_wage_t1_3": {
+      "n_obs": 3019,
+      "n_people": 1372,
+      "went_grad": {
+        "coef": -0.0475,
+        "se": 0.0516,
+        "pct_effect": -4.6,
+        "ci95_pct": [
+          -13.8,
+          5.5
+        ]
+      },
+      "female": {
+        "coef": -0.2477,
+        "se": 0.0178,
+        "pct_effect": -21.9,
+        "ci95_pct": [
+          -24.6,
+          -19.2
+        ]
+      },
+      "social": {
+        "coef": 0.0121,
+        "se": 0.0187,
+        "pct_effect": 1.2,
+        "ci95_pct": [
+          -2.4,
+          5.0
+        ]
+      }
+    },
+    "log_wage_t4_6": {
+      "n_obs": 2869,
+      "n_people": 1259,
+      "went_grad": {
+        "coef": -0.0429,
+        "se": 0.0526,
+        "pct_effect": -4.2,
+        "ci95_pct": [
+          -13.6,
+          6.2
+        ]
+      },
+      "female": {
+        "coef": -0.2689,
+        "se": 0.0187,
+        "pct_effect": -23.6,
+        "ci95_pct": [
+          -26.3,
+          -20.7
+        ]
+      },
+      "social": {
+        "coef": 0.016,
+        "se": 0.0207,
+        "pct_effect": 1.6,
+        "ci95_pct": [
+          -2.4,
+          5.8
+        ]
+      }
+    },
+    "log_wage_t7_12": {
+      "n_obs": 3158,
+      "n_people": 916,
+      "went_grad": {
+        "coef": -0.0296,
+        "se": 0.0627,
+        "pct_effect": -2.9,
+        "ci95_pct": [
+          -14.1,
+          9.8
+        ]
+      },
+      "female": {
+        "coef": -0.3097,
+        "se": 0.0228,
+        "pct_effect": -26.6,
+        "ci95_pct": [
+          -29.8,
+          -23.3
+        ]
+      },
+      "social": {
+        "coef": 0.0308,
+        "se": 0.0264,
+        "pct_effect": 3.1,
+        "ci95_pct": [
+          -2.1,
+          8.6
+        ]
+      }
+    },
+    "employed_t1_3": {
+      "n_obs": 4471,
+      "n_people": 1729,
+      "went_grad": {
+        "coef_pp": -40.8,
+        "se_pp": 4.0
+      },
+      "female": {
+        "coef_pp": -6.7,
+        "se_pp": 1.8
+      },
+      "social": {
+        "coef_pp": -1.0,
+        "se_pp": 1.9
+      }
+    },
+    "employed_t4_6": {
+      "n_obs": 3820,
+      "n_people": 1516,
+      "went_grad": {
+        "coef_pp": -23.4,
+        "se_pp": 4.7
+      },
+      "female": {
+        "coef_pp": -13.2,
+        "se_pp": 1.7
+      },
+      "social": {
+        "coef_pp": 4.1,
+        "se_pp": 2.0
+      }
+    },
+    "employed_t7_12": {
+      "n_obs": 4314,
+      "n_people": 1079,
+      "went_grad": {
+        "coef_pp": -2.7,
+        "se_pp": 4.7
+      },
+      "female": {
+        "coef_pp": -26.2,
+        "se_pp": 2.0
+      },
+      "social": {
+        "coef_pp": 6.7,
+        "se_pp": 2.6
+      }
+    },
+    "cumulative_gap_manwon": {
+      "1": 1607,
+      "2": 2838,
+      "3": 3760,
+      "4": 4819,
+      "5": 5821,
+      "6": 6497,
+      "7": 7026,
+      "8": 7229,
+      "9": 7861,
+      "10": 7861
+    }
+  },
+  "master_grad": {
+    "log_wage_all_years": {
+      "n_obs": 8979,
+      "n_people": 1648,
+      "went_grad": {
+        "coef": -0.0361,
+        "se": 0.0506,
+        "pct_effect": -3.5,
+        "ci95_pct": [
+          -12.7,
+          6.5
+        ]
+      },
+      "female": {
+        "coef": -0.2739,
+        "se": 0.016,
+        "pct_effect": -24.0,
+        "ci95_pct": [
+          -26.3,
+          -21.5
+        ]
+      },
+      "social": {
+        "coef": 0.0176,
+        "se": 0.0175,
+        "pct_effect": 1.8,
+        "ci95_pct": [
+          -1.6,
+          5.3
+        ]
+      }
+    },
+    "log_wage_t1_3": {
+      "n_obs": 3008,
+      "n_people": 1364,
+      "went_grad": {
+        "coef": -0.0576,
+        "se": 0.0531,
+        "pct_effect": -5.6,
+        "ci95_pct": [
+          -14.9,
+          4.8
+        ]
+      },
+      "female": {
+        "coef": -0.2484,
+        "se": 0.0178,
+        "pct_effect": -22.0,
+        "ci95_pct": [
+          -24.7,
+          -19.2
+        ]
+      },
+      "social": {
+        "coef": 0.01,
+        "se": 0.0187,
+        "pct_effect": 1.0,
+        "ci95_pct": [
+          -2.6,
+          4.8
+        ]
+      }
+    },
+    "log_wage_t4_6": {
+      "n_obs": 2847,
+      "n_people": 1248,
+      "went_grad": {
+        "coef": -0.0425,
+        "se": 0.0598,
+        "pct_effect": -4.2,
+        "ci95_pct": [
+          -14.8,
+          7.8
+        ]
+      },
+      "female": {
+        "coef": -0.2685,
+        "se": 0.0188,
+        "pct_effect": -23.5,
+        "ci95_pct": [
+          -26.3,
+          -20.7
+        ]
+      },
+      "social": {
+        "coef": 0.0143,
+        "se": 0.0208,
+        "pct_effect": 1.4,
+        "ci95_pct": [
+          -2.6,
+          5.7
+        ]
+      }
+    },
+    "log_wage_t7_12": {
+      "n_obs": 3124,
+      "n_people": 904,
+      "went_grad": {
+        "coef": -0.0206,
+        "se": 0.0741,
+        "pct_effect": -2.0,
+        "ci95_pct": [
+          -15.3,
+          13.3
+        ]
+      },
+      "female": {
+        "coef": -0.3061,
+        "se": 0.0229,
+        "pct_effect": -26.4,
+        "ci95_pct": [
+          -29.6,
+          -23.0
+        ]
+      },
+      "social": {
+        "coef": 0.0306,
+        "se": 0.0267,
+        "pct_effect": 3.1,
+        "ci95_pct": [
+          -2.1,
+          8.6
+        ]
+      }
+    },
+    "employed_t1_3": {
+      "n_obs": 4412,
+      "n_people": 1707,
+      "went_grad": {
+        "coef_pp": -36.3,
+        "se_pp": 4.8
+      },
+      "female": {
+        "coef_pp": -6.7,
+        "se_pp": 1.8
+      },
+      "social": {
+        "coef_pp": -1.1,
+        "se_pp": 1.9
+      }
+    },
+    "employed_t4_6": {
+      "n_obs": 3765,
+      "n_people": 1494,
+      "went_grad": {
+        "coef_pp": -19.6,
+        "se_pp": 5.4
+      },
+      "female": {
+        "coef_pp": -13.1,
+        "se_pp": 1.7
+      },
+      "social": {
+        "coef_pp": 3.8,
+        "se_pp": 2.0
+      }
+    },
+    "employed_t7_12": {
+      "n_obs": 4244,
+      "n_people": 1061,
+      "went_grad": {
+        "coef_pp": 4.2,
+        "se_pp": 5.1
+      },
+      "female": {
+        "coef_pp": -26.1,
+        "se_pp": 2.0
+      },
+      "social": {
+        "coef_pp": 6.9,
+        "se_pp": 2.6
+      }
+    },
+    "cumulative_gap_manwon": {
+      "1": 1520,
+      "2": 2608,
+      "3": 3401,
+      "4": 4328,
+      "5": 5140,
+      "6": 5726,
+      "7": 5852,
+      "8": 5561,
+      "9": 5875,
+      "10": 5932
+    }
+  }
+}

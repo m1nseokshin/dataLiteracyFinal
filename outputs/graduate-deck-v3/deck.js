@@ -1,0 +1,503 @@
+/* 장면 영상 덱. 레이어 두 장(A/B)을 번갈아 쓰며 장면을 바꾸고, 그 위에 비트별 문장을 얹는다. */
+(() => {
+  const $ = (s) => document.querySelector(s);
+  const pad = (n) => String(n).padStart(2, "0");
+  const fmt = (sec) => Math.floor(sec / 60) + ":" + pad(Math.floor(sec % 60));
+  const content = window.graduateDeckContent;
+  const scenes = window.graduateDeckScenes;
+  const TALK = content.talk;
+  const esc = (s) => s.replace(/[&<>"]/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+  // ---------- 소리: 전환마다 짧게 합성한 효과음 ----------
+  const sound = (() => {
+    let ac = null, master = null, noise = null, muted = false;
+    function init() {
+      if (ac) { if (ac.state === "suspended") ac.resume(); return; }
+      try { ac = new AudioContext(); } catch { return; }
+      master = ac.createGain(); master.gain.value = muted ? 0 : .7; master.connect(ac.destination);
+      noise = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+      const d = noise.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    function env(g, t, a, peak, r) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(peak, t + a); g.gain.exponentialRampToValueAtTime(.0001, t + a + r); }
+    function hiss({dur = 1, f0 = 400, f1 = 1600, q = .8, gain = .3, type = "bandpass", at = 0}) {
+      if (!ac) return; const t = ac.currentTime + at;
+      const src = ac.createBufferSource(); src.buffer = noise; src.loop = true;
+      const f = ac.createBiquadFilter(); f.type = type; f.Q.value = q;
+      f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur);
+      const g = ac.createGain(); env(g, t, dur * .45, gain, dur * .6);
+      src.connect(f).connect(g).connect(master); src.start(t); src.stop(t + dur * 1.2);
+    }
+    function tone({freq = 60, to = freq, dur = .6, gain = .4, type = "sine", at = 0, a = .005}) {
+      if (!ac) return; const t = ac.currentTime + at;
+      const o = ac.createOscillator(); o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(to, t + dur);
+      const g = ac.createGain(); env(g, t, a, gain, dur);
+      o.connect(g).connect(master); o.start(t); o.stop(t + dur + .1);
+    }
+    const play = {
+      fade: () => hiss({dur: 1.3, f0: 300, f1: 900, gain: .14}),
+      portal: () => { hiss({dur: 1.5, f0: 160, f1: 1800, q: .9, gain: .3}); tone({freq: 55, to: 80, dur: 1.4, gain: .25, a: .6}); },
+      slam: () => { hiss({dur: .25, f0: 300, f1: 2000, gain: .2}); tone({freq: 110, to: 38, dur: .7, gain: .7, at: .24}); hiss({dur: .5, f0: 900, f1: 200, type: "lowpass", gain: .35, at: .25}); },
+      tear: () => { for (let i = 0; i < 9; i++) hiss({dur: .09, f0: 1600 + i * 120, f1: 2600, q: .5, gain: .22 + Math.random() * .12, at: i * .065}); },
+      wipe: () => hiss({dur: .9, f0: 700, f1: 3200, q: .6, gain: .2}),
+      fold: () => { for (let i = 0; i < 6; i++) hiss({dur: .12, f0: 2400, f1: 1200, type: "highpass", gain: .12, at: i * .12 + Math.random() * .05}); hiss({dur: .3, f0: 500, f1: 200, gain: .25, at: .85}); },
+      daybreak: () => [262, 330, 392, 523].forEach((f, i) => tone({freq: f, dur: 2.4, gain: .07, a: 1, at: i * .12})),
+      back: () => hiss({dur: .4, f0: 1200, f1: 400, gain: .12}),
+      beat: () => hiss({dur: .12, f0: 3000, f1: 4000, type: "highpass", gain: .05}),
+      key: () => tone({freq: 1800 + Math.random() * 400, dur: .03, gain: .05, type: "square"}),
+    };
+    return {
+      init, play: (k) => { if (!muted && play[k]) play[k](); },
+      toggle() { muted = !muted; if (master) master.gain.value = muted ? 0 : .7; return muted; },
+    };
+  })();
+
+  // ---------- 배경: 장면 영상, 대신 보여 줄 색 화면, 기본 템플릿 ----------
+  const videos = {}; // key -> <video> 또는 null(파일 없음)
+  // 영상은 시작할 때 통째로 받아 메모리에 둔다. 발표 중에 끊기지 않고, 범위 요청을 못 하는 서버에서도 원하는 초로 옮길 수 있다.
+  async function loadMedia() {
+    const keys = [...new Set(scenes.flatMap((s) => [s.video, s.alt]).filter(Boolean))];
+    await Promise.all(keys.map(async (k) => {
+      videos[k] = null;
+      try {
+        let r = null;
+        for (let t = 0; t < 3 && !(r && r.ok); t++) { // 한 번 실패해도 장면이 빠지지 않게 두 번 더 받는다
+          try { r = await fetch(`media/${k}.mp4`, {cache: "no-store"}); } catch { r = null; }
+          if (r && r.status === 404) return;
+          if (!(r && r.ok)) await new Promise((res) => setTimeout(res, 600));
+        }
+        if (!(r && r.ok)) return;
+        const url = URL.createObjectURL(await r.blob());
+        const v = document.createElement("video");
+        Object.assign(v, {src: url, muted: true, playsInline: true, preload: "auto"});
+        v.setAttribute("muted", ""); v.setAttribute("playsinline", "");
+        await new Promise((res) => { v.addEventListener("loadeddata", res, {once: true}); v.addEventListener("error", res, {once: true}); setTimeout(res, 8000); });
+        if (!v.error) videos[k] = v;
+      } catch { /* 파일이 없으면 색 화면으로 대신한다 */ }
+    }));
+  }
+  function placeholder(sc) {
+    const d = document.createElement("div");
+    d.className = "ph";
+    const [a, b] = sc.palette || ["#333", "#111"];
+    d.style.background = `radial-gradient(120% 120% at 70% 60%, ${a}, ${b})`;
+    d.innerHTML = `<b>장면 영상 준비 중 · ${esc(sc.video)}</b>`;
+    return d;
+  }
+  // 제목·목차 페이지: 사용자 장표 디자인 시스템(figma-slide-system) 규칙을 따른다.
+  // 무채색, 굵기는 Bold까지, 박스 없는 열린 레이아웃, 위 섹션 라벨(영문 Bold + 한글 회색), 항목 사이 1px 선.
+  function sysPage(sc) {
+    const d = document.createElement("div");
+    const M = sc.meta || {};
+    const meta = M.labelEn || M.labelKr ? `<header class="s-meta"><b>${esc(M.labelEn || "")}</b><span>${esc(M.labelKr || "")}</span></header>` : "";
+    const rise = (t, delay) => `<span class="s-ln"><span style="animation-delay:${delay.toFixed(2)}s">${esc(t)}</span></span>`;
+    if (sc.template === "title") {
+      d.className = "sys s-cover";
+      d.innerHTML = meta + `<div class="s-stack">
+          <p class="s-lead">${esc(M.subtitle || "")}</p>
+          <h1 class="s-display">${M.title.map((w, i) => rise(w, .3 + i * .16)).join("")}</h1>
+        </div>
+        <footer class="s-foot"><span>${esc(M.author || "")}</span><span>${esc(M.course || "")}</span></footer>`;
+    } else {
+      d.className = "sys s-contents";
+      // 큰 "Contents"가 먼저 올라오고, 그다음 목차 목록이 차례로 나온다
+      d.innerHTML = `<h1 class="s-display s-ctitle">${rise(M.heading || "Contents", .2)}</h1><ol class="s-list">${sc.agenda.map(([en, kr], i) => `<li style="--i:${i}"><i class="s-rule"></i><span class="s-no">${pad(i + 1)}</span><span class="s-en">${rise(en, 1.05 + i * .1)}</span><span class="s-kr">${esc(kr)}</span></li>`).join("")}</ol>
+        <footer class="s-foot"><span>${esc(M.author || "")}</span><span>${esc(M.course || "")}</span></footer>`;
+    }
+    return d;
+  }
+  function template(kind, sc) {
+    if (kind === "title" || kind === "agenda") return sysPage(sc);
+    const d = document.createElement("div");
+    d.className = "tpl" + (kind === "outro" ? " center" : "");
+    if (kind === "intro") {
+      d.innerHTML = `<h1><span class="t">문과 취업, 정말 어려울까?</span></h1><div class="s">진로 선택에 대한 고찰</div>
+        <ul><li>서론</li><li>취업 현황</li><li>대학원 진학 비교</li><li>결론</li></ul>
+        <svg class="chart" viewBox="0 0 400 240"><text x="200" y="16" text-anchor="middle" font-size="13" fill="#444">취업률 추이</text>
+        ${[0, 1, 2, 3, 4].map((i) => `<line x1="40" x2="390" y1="${200 - i * 40}" y2="${200 - i * 40}" stroke="#ddd"/><text x="32" y="${204 - i * 40}" font-size="10" text-anchor="end" fill="#777">${i * 25}</text>`).join("")}
+        <polyline points="40,150 127,140 215,128 302,118 390,104" fill="none" stroke="#4472c4" stroke-width="2.5"/>
+        <polyline points="40,170 127,150 215,140 302,120 390,96" fill="none" stroke="#ed7d31" stroke-width="2.5"/>
+        <text x="200" y="232" font-size="10" text-anchor="middle" fill="#777">— 계열1   — 계열2</text></svg>
+        <div class="bar"></div><div class="pg">1</div>`;
+    } else {
+      d.innerHTML = `<h1>질문 있으신가요?</h1><div class="ask"><span class="t"></span></div><div class="bar"></div><div class="pg">${scenes.length}</div>`;
+    }
+    return d;
+  }
+  function background(sc) {
+    if (sc.template) return template(sc.template, sc);
+    const v = videos[sc.video] || (sc.alt && videos[sc.alt]);
+    if (v) {
+      // fit: 영상을 줄여 오른쪽에 두고 가장자리를 배경색으로 흐리게 녹인다(가운데 사물이 글자 자리를 가릴 때)
+      const f = sc.fit;
+      v.style.transform = (f ? (f.shift ? `translateX(${f.shift}%)` : `scale(${f.scale})`) : "") + (sc.flip ? " scaleX(-1)" : "");
+      v.style.transformOrigin = f ? "100% 50%" : "";
+      const m = !f ? "" : f.shift ? "linear-gradient(to right, transparent 0%, #000 14%)" : "linear-gradient(to right, transparent 0%, #000 16%), linear-gradient(to bottom, transparent 0%, #000 12%, #000 88%, transparent 100%)";
+      v.style.webkitMaskImage = v.style.maskImage = m;
+      v.style.webkitMaskComposite = f && !f.shift ? "source-in" : ""; v.style.maskComposite = f && !f.shift ? "intersect" : "";
+    }
+    return v || placeholder(sc);
+  }
+
+  // ---------- 전환 ----------
+  const stage = $("#stage");
+  let front = $("#layerA"), backL = $("#layerB");
+  const ease = "cubic-bezier(.65,0,.25,1)";
+  function jag(x, n = 14, amp = 3.2, seed = 3) {
+    // 찢긴 종이 가장자리: x(%)를 중심으로 들쭉날쭉한 세로선
+    const pts = [];
+    for (let i = 0; i <= n; i++) { const y = (i / n) * 100; const j = Math.sin(i * 12.9898 + seed) * 43758.5453; pts.push(`${(x + (j - Math.floor(j) - .5) * amp * 2 + (y - 50) * .18).toFixed(2)}% ${y}%`); }
+    return `polygon(-20% 0%, ${pts.join(", ")}, -20% 100%)`;
+  }
+  const TRANS = {
+    none: {dur: 0},
+    fade: {dur: 1300, inK: [{opacity: 0}, {opacity: 1}], outK: [{transform: "scale(1)"}, {transform: "scale(1.04)"}]},
+    lift: {dur: 900, easing: "cubic-bezier(.2,.8,.2,1)", inK: [{transform: "translateY(7%)", opacity: 0}, {transform: "translateY(0)", opacity: 1}], outK: [{transform: "scale(1)", opacity: 1}, {transform: "scale(.96)", opacity: 0}]},
+    portal: {dur: 1600, inK: [{clipPath: "circle(0% at 50% 52%)", transform: "scale(1.25)"}, {clipPath: "circle(80% at 50% 52%)", transform: "scale(1)"}], outK: [{transform: "scale(1)", filter: "blur(0px)"}, {transform: "scale(1.35)", filter: "blur(10px)"}]},
+    slam: {dur: 900, easing: "cubic-bezier(.55,0,.75,.2)", inK: [{transform: "translateY(-104%)"}, {transform: "translateY(0)", offset: .6}, {transform: "translateY(-1.2%)", offset: .75}, {transform: "translateY(0)"}], outK: [{filter: "brightness(1)"}, {filter: "brightness(1)", offset: .55}, {filter: "brightness(.35)", transform: "scale(.97)"}], shake: true},
+    tear: {dur: 1300, inK: Array.from({length: 11}, (_, i) => ({clipPath: jag(-10 + i * 13)})), outK: [{transform: "translateX(0) rotate(0)"}, {transform: "translateX(-4%) rotate(-.6deg)"}]},
+    wipe: {dur: 1100, inK: [{clipPath: "inset(0 0 0 100%)"}, {clipPath: "inset(0 0 0 0)"}], outK: [{transform: "translateX(0)"}, {transform: "translateX(-12%)"}]},
+    fold: {dur: 1400, inK: [{transform: "rotateY(-80deg)", transformOrigin: "100% 50%", opacity: .3}, {transform: "rotateY(0)", transformOrigin: "100% 50%", opacity: 1}], outK: [{transform: "rotateY(0)", transformOrigin: "0% 50%", filter: "brightness(1)"}, {transform: "rotateY(30deg) translateX(-15%)", transformOrigin: "0% 50%", filter: "brightness(.4)"}]},
+    daybreak: {dur: 2000, inK: [{opacity: 0, filter: "brightness(2.6) saturate(.4)"}, {opacity: 1, filter: "brightness(1) saturate(1)"}], outK: [{filter: "brightness(1)"}, {filter: "brightness(2.4)"}]},
+    back: {dur: 550, inK: [{opacity: 0}, {opacity: 1}]},
+  };
+  let running = [];
+  function swap(sc, kind) {
+    running.forEach((a) => a.finish()); running = [];
+    const el = background(sc);
+    backL.replaceChildren(el);
+    backL.style.background = sc.fit ? sc.fit.bg : "#000";
+    if (el.tagName === "VIDEO") { el.currentTime = 0; el.play().catch(() => {}); }
+    const inL = backL, outL = front;
+    inL.style.zIndex = 2; outL.style.zIndex = 1;
+    front = inL; backL = outL;
+    const t = TRANS[kind] || TRANS.fade;
+    sound.play(kind === "back" ? "back" : kind);
+    const opts = {duration: t.dur, easing: t.easing || ease, fill: "none"};
+    if (t.inK) running.push(inL.animate(t.inK, opts));
+    if (t.outK) running.push(outL.animate(t.outK, opts));
+    if (t.shake) running.push(stage.animate([{transform: "none"}, {transform: "translate(0,0)", offset: .58}, {transform: "translate(-.5%, .7%)", offset: .64}, {transform: "translate(.4%, -.4%)", offset: .72}, {transform: "translate(-.2%, .2%)", offset: .82}, {transform: "none"}], {duration: t.dur}));
+    const done = () => { if (outL !== front) { const old = outL.firstChild; if (old && old.tagName === "VIDEO") old.pause(); outL.replaceChildren(); } };
+    if (t.dur) setTimeout(done, t.dur + 30); else done();
+    return t.dur;
+  }
+
+  // ---------- 문장 ----------
+  const textEl = $("#text"), scrim = $("#scrim");
+  function lineHTML(line) {
+    return esc(line).replace(/\[\[(.+?)\]\]/g, (_, w) => `<span class="sel">${w}<span class="box">${"<i></i>".repeat(8)}</span></span>`);
+  }
+  const VIZ = {
+    myth: () => `<div class="stat"><span><small>학사</small>314.6만 원</span><span class="arrow">→</span><span><small>석사</small>496.2만 원</span></div>`,
+    wage: () => {
+      const P = content.panel.wage, x = (v) => 40 + (v + 20) / 85 * 800;
+      const pc = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v) + "%";
+      return `<svg viewBox="0 0 880 200" style="width:calc(var(--u)*36)">
+        <line x1="${x(0)}" x2="${x(0)}" y1="10" y2="190" stroke="currentColor" stroke-opacity=".5" stroke-dasharray="4 5"/>
+        <text x="${x(0)}" y="8" font-size="22" text-anchor="middle" fill="currentColor" fill-opacity=".7">0</text>
+        <text x="${x(0) + 12}" y="36" font-size="27" fill="currentColor" fill-opacity=".8">교육부 평균(2024, 전 계열)</text>
+        <rect class="grow" x="${x(0)}" y="52" width="${x(P.moe) - x(0)}" height="26" fill="currentColor" fill-opacity=".45"/>
+        <text x="${x(P.moe) + 12}" y="72" font-size="30" font-weight="700" fill="currentColor" fill-opacity=".8">${pc(P.moe)}</text>
+        <text x="${x(0) + 12}" y="120" font-size="27" fill="currentColor" fill-opacity=".8">같은 조건(청년패널, 문과 석사)</text>
+        <line x1="${x(P.ci[0])}" x2="${x(P.ci[1])}" y1="152" y2="152" stroke="#ff8a5b" stroke-width="3"/>
+        <line x1="${x(P.ci[0])}" x2="${x(P.ci[0])}" y1="142" y2="162" stroke="#ff8a5b" stroke-width="3"/>
+        <line x1="${x(P.ci[1])}" x2="${x(P.ci[1])}" y1="142" y2="162" stroke="#ff8a5b" stroke-width="3"/>
+        <circle cx="${x(P.pct)}" cy="152" r="9" fill="#ff8a5b"/>
+        <text x="${x(P.ci[1]) + 14}" y="160" font-size="30" font-weight="700" fill="#ff8a5b">${pc(P.pct)}</text></svg>`;
+    },
+    agenda: (sc) => `<ol class="agenda">${sc.agenda.map(([t, d], i) => `<li style="--i:${i}"><b>${pad(i + 1)}</b><span>${esc(t)}</span><em>${esc(d)}</em></li>`).join("")}</ol>`,
+    lateprem: () => {
+      const A = content.panel.klips.byAge, W = 760, x0 = 60, bw = (W - x0) / A.length, y = (v) => 210 - v * 6.5;
+      const bars = A.map(([lab, v, lo, hi], i) => {
+        const cx = x0 + i * bw + bw / 2, late = lo > 0; // 신뢰구간이 0을 넘는(통계적으로 뚜렷한) 나이대만 주황
+        return `<rect class="grow-y" x="${cx - bw * .3}" y="${Math.min(y(v), y(0))}" width="${bw * .6}" height="${Math.abs(y(v) - y(0))}" fill="${late ? "#ff8a5b" : "currentColor"}" fill-opacity="${late ? 1 : .55}"/>
+          <text x="${cx}" y="${y(v) - 10}" font-size="24" font-weight="700" text-anchor="middle" fill="${late ? "#ff8a5b" : "currentColor"}">${v > 0 ? "+" : ""}${Math.round(v)}%</text>
+          <text x="${cx}" y="244" font-size="19" text-anchor="middle" fill="currentColor" fill-opacity=".75">${lab.replace("-", "~")}</text>`;
+      }).join("");
+      return `<svg viewBox="0 0 800 256" style="width:calc(var(--u)*44)"><line x1="${x0}" x2="${W}" y1="${y(0)}" y2="${y(0)}" stroke="currentColor" stroke-opacity=".5"/>${bars}</svg>`;
+    },
+    split: () => {
+      const L = content.panel.lfs, x = (v) => 250 + (v + 20) / 65 * 500;
+      const pc = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(Math.round(v)) + "%";
+      const row = (lab, r, yy, col, sub) => `<text x="0" y="${yy + 9}" font-size="26" fill="currentColor">${lab}</text>
+        ${sub ? `<text x="0" y="${yy + 36}" font-size="18" fill="currentColor" fill-opacity=".7">${sub}</text>` : ""}
+        <rect class="grow" x="${Math.min(x(0), x(r.pct))}" y="${yy - 13}" width="${Math.max(3, Math.abs(x(r.pct) - x(0)))}" height="26" fill="${col}" fill-opacity=".9"/>
+        <text x="${r.pct >= 0 ? x(r.pct) + 12 : x(r.pct) - 12}" y="${yy + 10}" font-size="27" font-weight="700" text-anchor="${r.pct >= 0 ? "start" : "end"}" fill="${col}">${pc(r.pct)}</text>`;
+      const [b, s, h] = L.fields;
+      return `<svg viewBox="0 0 800 290" style="width:calc(var(--u)*44)">
+        <line x1="${x(0)}" x2="${x(0)}" y1="14" y2="284" stroke="currentColor" stroke-opacity=".5" stroke-dasharray="4 6"/>
+        ${row("경영·행정·법", b, 40, "#ffffff")}${row("사회과학", s, 104, "#ffffff")}${row("인문", h, 168, "#ff8a5b", "종교인 제외")}${row("인문", L.humAll, 240, "#ff8a5b", "종교인 포함")}</svg>`;
+    },
+    beven: () => {
+      const B = content.panel.lfs.be, x = (a) => 230 + (a - 35) / 25 * 520;
+      const rows = [["경영·행정·법", B["경영·행정·법"]], ["사회과학", B["사회과학"]], ["인문", B["인문"]]].map(([lab, [lo, hi]], i) => {
+        const yy = 40 + i * 70, never = lo == null, col = never ? "#ff8a5b" : "#ffffff";
+        return `<text x="0" y="${yy + 9}" font-size="26" fill="currentColor">${lab}</text>
+          <rect class="grow" x="${x(35)}" y="${yy - 12}" width="${(never ? x(60) : x(hi)) - x(35)}" height="24" fill="${col}" fill-opacity="${never ? .45 : .8}"/>
+          <text x="${never ? x(60) - 8 : x(hi) + 12}" y="${yy + 10}" font-size="27" font-weight="700" text-anchor="${never ? "end" : "start"}" fill="${col}">${never ? "60세까지 못 찾음" : `${lo}~${hi}세`}</text>`;
+      }).join("");
+      return `<svg viewBox="0 0 800 240" style="width:calc(var(--u)*44)">
+        <line x1="${x(35)}" x2="${x(35)}" y1="10" y2="210" stroke="currentColor" stroke-opacity=".5"/>
+        <line x1="${x(60)}" x2="${x(60)}" y1="10" y2="210" stroke="currentColor" stroke-opacity=".5" stroke-dasharray="4 6"/>
+        <text x="${x(35)}" y="234" font-size="19" text-anchor="middle" fill="currentColor" fill-opacity=".75">35세</text>
+        <text x="${x(60)}" y="234" font-size="19" text-anchor="middle" fill="currentColor" fill-opacity=".75">60세(은퇴)</text>${rows}</svg>`;
+    },
+    effects: () => {
+      const E = content.panel.effects.items, x0 = 400, sc = 9, rowH = 46;
+      const rows = E.map((r, i) => {
+        const me = r.name === "대학원 진학", col = me ? "#ff8a5b" : "currentColor", yy = 20 + i * rowH;
+        const a = x0 + Math.min(0, r.pct) * sc, w = Math.abs(r.pct) * sc;
+        return `<text x="${x0 - 14 - (r.pct < 0 ? w : 0)}" y="${yy + 19}" font-size="22" text-anchor="end" fill="${col}" font-weight="${me ? 700 : 500}">${r.name}</text>
+          <rect class="grow" x="${a}" y="${yy}" width="${Math.max(3, w)}" height="26" fill="${col}" fill-opacity="${me ? 1 : .55}"/>
+          <text x="${r.pct < 0 ? x0 + 12 : x0 + w + 12}" y="${yy + 20}" font-size="22" font-weight="700" fill="${col}">${r.pct > 0 ? "+" : "−"}${Math.abs(Math.round(r.pct))}%</text>`;
+      }).join("");
+      return `<svg viewBox="0 0 760 ${E.length * rowH + 30}" style="width:calc(var(--u)*40)"><line x1="${x0}" x2="${x0}" y1="8" y2="${E.length * rowH + 20}" stroke="currentColor" stroke-opacity=".45"/>${rows}</svg>`;
+    },
+    time: () => {
+      const T = content.panel.time, x = (t) => 40 + (t - 1) / (T.grad.length - 1) * 600, y = (v) => 250 - v * 220;
+      const line = (arr) => arr.map((v, i) => `${x(i + 1).toFixed(1)},${y(v).toFixed(1)}`).join(" ");
+      const a = T.nongrad.at(-1), b = T.grad.at(-1), hi = b > a;
+      return `<svg viewBox="0 0 820 280" style="width:calc(var(--u)*44)">
+        <line x1="40" x2="640" y1="250" y2="250" stroke="currentColor" stroke-opacity=".5"/>
+        <line x1="40" x2="640" y1="${y(.5)}" y2="${y(.5)}" stroke="currentColor" stroke-opacity=".18" stroke-dasharray="3 6"/>
+        <text x="30" y="${y(.5) + 5}" font-size="14" text-anchor="end" fill="currentColor" fill-opacity=".6">50%</text>
+        <text x="40" y="274" font-size="15" fill="currentColor" fill-opacity=".7">졸업 1년 차</text>
+        <text x="640" y="274" font-size="15" text-anchor="end" fill="currentColor" fill-opacity=".7">${T.grad.length}년 차</text>
+        <polyline class="draw" points="${line(T.nongrad)}" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linejoin="round"/>
+        <polyline class="draw" points="${line(T.grad)}" fill="none" stroke="#ff8a5b" stroke-width="3.5" stroke-linejoin="round"/>
+        <text x="652" y="${y(a) + (hi ? 18 : -6)}" font-size="18" font-weight="700" fill="currentColor">바로 취업 ${Math.round(a * 100)}%</text>
+        <text x="652" y="${y(b) + (hi ? -6 : 18)}" font-size="18" font-weight="700" fill="#ff8a5b">석사 진학 ${Math.round(b * 100)}%</text>
+        <text x="${x(1) + 8}" y="${y(T.grad[0]) + 6}" font-size="15" fill="#ff8a5b">${Math.round(T.grad[0] * 100)}%</text></svg>`;
+    },
+  };
+  let textTimers = [];
+  function clearText(instant) {
+    textTimers.forEach(clearTimeout); textTimers = [];
+    for (const b of [...textEl.children]) {
+      if (instant) { b.remove(); continue; }
+      b.classList.add("out"); setTimeout(() => b.remove(), 400);
+    }
+  }
+  function showText(sc, beat, delay) {
+    const b = sc.beats[beat];
+    scrim.className = sc.template ? "none" : (sc.tone || "light") + (sc.scrim ? " " + sc.scrim : "");
+    if (!b || !b.h) return;
+    const blk = document.createElement("div");
+    blk.className = `blk ${sc.tone || "light"}${b.small ? " small" : ""}`;
+    const eb0 = b.eb ?? sc.eb, src = b.src ?? sc.src;
+    const SEC = window.graduateDeckSections || [];
+    const ch = b.ch ?? sc.ch;
+    const eb = eb0 && ch ? `${pad(ch)} ${SEC[ch - 1] ? SEC[ch - 1][0] : ""} · ${eb0}` : eb0; // 목차 번호와 섹션 이름을 머리말에 붙인다
+    // 제목 장표(title): 글자가 하나씩 올라오고 밑줄이 그어진다
+    const titleLine = (l, li) => [...l].map((c, ci) => `<span style="transition-delay:${(.15 + li * .35 + ci * .045).toFixed(3)}s">${c === " " ? "&nbsp;" : esc(c)}</span>`).join("");
+    const h2 = b.title
+      ? `<h2 class="title">${b.h.split("\n").map((l, i) => `<span class="ln">${titleLine(l, i)}</span>`).join("")}</h2><span class="tline"></span>`
+      : `<h2>${b.h.split("\n").map((l, i) => `<span class="ln"><span style="transition-delay:${i * .12}s">${lineHTML(l)}</span></span>`).join("")}</h2>`;
+    blk.innerHTML = (eb ? `<p class="eb">${esc(eb)}</p>` : "") + h2
+      + (b.body || b.sub ? `<p class="sub">${esc(b.body || b.sub)}</p>` : "")
+      + (b.viz ? `<div class="viz${sc.vizPanel ? " vpanel" : ""}">${VIZ[b.viz](sc, b)}</div>` : "")
+      + (src ? `<p class="src">${esc(src)}</p>` : "");
+    textEl.append(blk);
+    blk.querySelectorAll(".draw").forEach((p) => p.style.setProperty("--len", Math.ceil(p.getTotalLength())));
+    textTimers.push(setTimeout(() => { blk.classList.add("on"); }, delay));
+    textTimers.push(setTimeout(() => { blk.classList.add("open"); blk.querySelectorAll(".sel").forEach((s) => s.classList.add("on")); if (blk.querySelector(".sel")) sound.play("beat"); }, delay + 1100));
+  }
+
+  // ---------- 템플릿 장면의 타이핑 ----------
+  function typeInto(el, text, {erase = "", speed = 70, after} = {}) {
+    let i = erase.length, phase = erase ? "erase" : "type", j = 0;
+    const caret = '<span class="caret"></span>';
+    const step = () => {
+      if (phase === "erase") { i--; el.innerHTML = esc(erase.slice(0, Math.max(0, i))) + caret; sound.play("key"); if (i <= 0) phase = "type"; textTimers.push(setTimeout(step, 28)); return; }
+      j++; el.innerHTML = esc(text.slice(0, j)) + caret; sound.play("key");
+      if (j < text.length) textTimers.push(setTimeout(step, speed + Math.random() * 60));
+      else if (after) textTimers.push(setTimeout(after, 500));
+    };
+    step();
+  }
+  function templateBeat(sc, beat, instant) {
+    const tpl = front.querySelector(".tpl");
+    if (!tpl) return;
+    const b = sc.beats[beat] || {};
+    if (sc.template === "intro") {
+      const h1 = tpl.querySelector("h1"), t = h1.querySelector(".t");
+      if (!b.typed) { h1.classList.remove("sel", "on"); h1.querySelector(".box")?.remove(); t.textContent = "문과 취업, 정말 어려울까?"; tpl.querySelectorAll("ul, .s, .chart").forEach((e) => (e.style.opacity = 1)); return; }
+      h1.classList.add("sel"); if (!h1.querySelector(".box")) h1.insertAdjacentHTML("beforeend", `<span class="box">${"<i></i>".repeat(8)}</span>`);
+      requestAnimationFrame(() => h1.classList.add("on"));
+      tpl.querySelectorAll("ul, .s, .chart").forEach((e) => { e.style.transition = "opacity .6s"; e.style.opacity = 0; });
+      if (instant) { t.textContent = b.typed; return; }
+      textTimers.push(setTimeout(() => typeInto(t, b.typed, {erase: t.textContent, speed: 85}), 700));
+    } else {
+      const ask = tpl.querySelector(".ask"), t = ask.querySelector(".t");
+      if (!b.typed) { t.textContent = ""; ask.classList.remove("sel", "on"); return; }
+      ask.style.position = "absolute";
+      const finish = () => { t.innerHTML = esc(b.typed); if (!ask.querySelector(".uline")) ask.insertAdjacentHTML("beforeend", '<span class="uline"></span>'); requestAnimationFrame(() => requestAnimationFrame(() => ask.querySelector(".uline").classList.add("on"))); };
+      if (instant) { finish(); return; }
+      textTimers.push(setTimeout(() => typeInto(t, b.typed, {speed: 95, after: finish}), 900));
+    }
+  }
+
+  // ---------- 영상 멈춤 지점: 비트의 until(초)까지만 재생하고, 다음 비트에서 이어 튼다 ----------
+  let pauseAt = null;
+  (function watch() {
+    const v = front.querySelector("video");
+    if (v && pauseAt != null && !v.paused && v.currentTime >= pauseAt) v.pause();
+    requestAnimationFrame(watch);
+  })();
+  function syncVideo(sc, jumped) {
+    const v = front.querySelector("video");
+    if (!v) return;
+    const b = sc.beats[beat] || {};
+    // 바로 뒤 비트로 건너뛰어 들어왔다면 앞 비트들의 멈춤 지점부터 튼다
+    const from = Math.max(0, ...sc.beats.slice(0, beat).map((x) => x.until || 0));
+    if (jumped && v.currentTime < from) {
+      if (v.readyState >= 1) v.currentTime = from;
+      else v.addEventListener("loadedmetadata", () => { v.currentTime = from; }, {once: true});
+    }
+    pauseAt = b.until ?? null;
+    if (pauseAt != null && v.currentTime >= pauseAt) { v.currentTime = pauseAt; v.pause(); return; }
+    v.play().catch(() => {});
+  }
+
+  // ---------- 진행 ----------
+  let cur = 0, beat = 0, auto = false, autoTimer = null, startedAt = 0;
+  const listeners = [];
+  const emit = () => listeners.forEach((f) => f());
+  function hash() { history.replaceState(null, "", `#${scenes[cur].id}${beat ? "-" + (beat + 1) : ""}`); }
+  function enterBeat(instant, delay = 300) {
+    const sc = scenes[cur];
+    document.body.classList.toggle("tpl-on", !!sc.template);
+    clearText(instant);
+    if (sc.template) { scrim.className = "none"; templateBeat(sc, beat, instant); }
+    else { showText(sc, beat, instant ? 30 : delay); syncVideo(sc, instant); }
+    hash(); emit(); scheduleAuto();
+  }
+  function go(to, toBeat = 0, {reverse = false, jump = false} = {}) {
+    const prev = scenes[cur], next = scenes[to];
+    const same = to === cur;
+    cur = to; beat = toBeat;
+    if (same) { sound.play("beat"); enterBeat(jump); return; }
+    const shared = next.video && next.video === prev.video && (next.continue || prev.continue) && !jump;
+    let d = 0;
+    if (!shared) d = swap(next, jump ? "none" : reverse ? "back" : (next.enter || "fade"));
+    if (jump && next.video && !next.continue && videos[next.video]) { /* 처음부터 */ }
+    enterBeat(jump, shared ? 350 : Math.max(300, d * .55));
+  }
+  function advance() {
+    sound.init();
+    const sc = scenes[cur];
+    if (beat < sc.beats.length - 1) go(cur, beat + 1);
+    else if (cur < scenes.length - 1) go(cur + 1, 0);
+    else if (auto) { auto = false; emit(); }
+  }
+  function back() {
+    sound.init();
+    if (beat > 0) go(cur, beat - 1, {jump: false});
+    else if (cur > 0) go(cur - 1, scenes[cur - 1].beats.length - 1, {reverse: true});
+  }
+  function jumpTo(i, b = 0) { go(i, b, {jump: true}); }
+  function scheduleAuto() {
+    clearTimeout(autoTimer);
+    if (!auto) return;
+    const sc = scenes[cur];
+    autoTimer = setTimeout(advance, (TALK[sc.id] * 1000) / sc.beats.length);
+  }
+
+  // ---------- 입력 ----------
+  let down = null;
+  stage.addEventListener("pointerdown", (e) => { down = {x: e.clientX, y: e.clientY, t: performance.now()}; });
+  stage.addEventListener("pointerup", (e) => {
+    if (!down) return;
+    const dx = e.clientX - down.x, dy = e.clientY - down.y, dt = performance.now() - down.t; down = null;
+    if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) { dx < 0 ? advance() : back(); return; }
+    if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && dt < 600 && e.button === 0) advance();
+  });
+  stage.addEventListener("contextmenu", (e) => { e.preventDefault(); back(); });
+  let wheelAt = 0;
+  addEventListener("wheel", (e) => {
+    if (!$("#overview").hidden) return;
+    const now = performance.now();
+    if (now - wheelAt < 900 || Math.abs(e.deltaY) + Math.abs(e.deltaX) < 30) return;
+    wheelAt = now; (e.deltaY || e.deltaX) > 0 ? advance() : back();
+  }, {passive: true});
+
+  const counter = $("#counter"), notes = $("#notes"), sourcesPanel = $("#sources"), help = $("#help"), overview = $("#overview"), blackout = $("#blackout"), toast = $("#toast");
+  let notesWin = null, toastT = null;
+  function say(msg) { toast.textContent = msg; toast.hidden = false; toast.style.opacity = 1; clearTimeout(toastT); toastT = setTimeout(() => { toast.style.opacity = 0; setTimeout(() => (toast.hidden = true), 400); }, 1400); }
+  function refresh() {
+    const sc = scenes[cur], note = content.notes[sc.id] || "";
+    counter.textContent = `${pad(cur + 1)} / ${pad(scenes.length)}`;
+    const elapsed = startedAt ? (performance.now() - startedAt) / 1000 : 0;
+    const meta = `${fmt(elapsed)} · ${cur + 1} / ${scenes.length} · ${beat + 1} / ${sc.beats.length} · ${TALK[sc.id]}초${auto ? " · 자동" : ""}`;
+    if (!notes.hidden) { notes.querySelector("p").textContent = note; notes.querySelector(".meta").textContent = meta; }
+    if (notesWin && !notesWin.closed) { const d = notesWin.document; d.getElementById("t").textContent = sc.title; d.getElementById("n").textContent = note; d.getElementById("m").textContent = meta; }
+    if (!sourcesPanel.hidden) renderSources();
+  }
+  listeners.push(refresh);
+  setInterval(refresh, 1000);
+  function renderSources() {
+    const sc = scenes[cur], list = sourcesPanel.querySelector("ul");
+    list.replaceChildren();
+    const keys = sc.sources || [];
+    if (!keys.length) { const li = document.createElement("li"); li.textContent = "이 장표에는 따로 인용한 출처가 없습니다."; list.append(li); }
+    for (const k of keys) {
+      const s = content.sources[k], li = document.createElement("li"), a = document.createElement("a");
+      a.href = s.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = `${s.label} — ${s.text} ↗`;
+      li.append(a); list.append(li);
+    }
+  }
+  function openNotesWindow() {
+    notesWin = open("", "deck-notes", "width=900,height=600");
+    if (!notesWin) return;
+    notesWin.document.title = "발표 대본";
+    notesWin.document.body.innerHTML = '<style>body{margin:0;background:#111216;color:#f2f2f4;font:30px/1.55 "Pretendard Variable",system-ui,sans-serif;padding:44px;display:grid;gap:22px}#t,#m{color:#a5a5ad;font-size:21px;font-variant-numeric:tabular-nums}</style><div id="t"></div><div id="n"></div><div id="m"></div>';
+    refresh();
+  }
+  overview.querySelector("ol").append(...scenes.map((sc, i) => {
+    const li = document.createElement("li"), btn = document.createElement("button");
+    btn.type = "button"; btn.innerHTML = `<span>${pad(i + 1)}</span>${esc(sc.title)}`;
+    btn.onclick = () => { overview.hidden = true; auto = false; jumpTo(i); };
+    li.append(btn); return li;
+  }));
+  let idle = null;
+  function wake() { document.body.classList.remove("idle"); clearTimeout(idle); idle = setTimeout(() => document.body.classList.add("idle"), 2200); }
+  addEventListener("pointermove", wake);
+  addEventListener("keydown", (e) => {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    const k = e.key;
+    if (!overview.hidden && k !== "Escape" && k.toLowerCase() !== "o") return;
+    if (["ArrowRight", "PageDown", " ", "Enter", "ArrowDown"].includes(k)) { e.preventDefault(); if (!e.repeat) advance(); return; }
+    if (["ArrowLeft", "PageUp", "Backspace", "ArrowUp"].includes(k)) { e.preventDefault(); if (!e.repeat) back(); return; }
+    if (e.repeat) return;
+    sound.init();
+    switch (k.toLowerCase()) {
+      case "home": jumpTo(0); break;
+      case "end": jumpTo(scenes.length - 1); break;
+      case "n": notes.hidden = !notes.hidden; refresh(); break;
+      case "p": openNotesWindow(); break;
+      case "s": sourcesPanel.hidden = !sourcesPanel.hidden; refresh(); break;
+      case "o": overview.hidden = !overview.hidden; break;
+      case "m": say(sound.toggle() ? "소리 끔" : "소리 켬"); break;
+      case "a": auto = !auto; if (auto && !startedAt) startedAt = performance.now(); say(auto ? "자동 진행" : "수동 진행"); scheduleAuto(); refresh(); break;
+      case "b": case ".": blackout.hidden = !blackout.hidden; break;
+      case "?": help.hidden = !help.hidden; break;
+      case "f": if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); else document.documentElement.requestFullscreen().catch(() => {}); break;
+      case "escape": notes.hidden = sourcesPanel.hidden = help.hidden = overview.hidden = blackout.hidden = true; auto = false; break;
+    }
+  });
+
+  // ---------- 시작: #hook-2 같은 주소는 그 장면, 그 비트로 연다 ----------
+  addEventListener("DOMContentLoaded", async () => {
+    await loadMedia();
+    const m = location.hash.slice(1).match(/^([a-z]+)(?:-(\d+))?$/);
+    let i = 0, b = 0;
+    if (m) { const k = scenes.findIndex((s) => s.id === m[1]); if (k >= 0) { i = k; b = Math.min(scenes[k].beats.length - 1, Math.max(0, (+m[2] || 1) - 1)); } }
+    cur = i; beat = b;
+    const el = background(scenes[cur]);
+    front.replaceChildren(el); front.style.zIndex = 2;
+    front.style.background = scenes[cur].fit ? scenes[cur].fit.bg : "#000";
+    if (el.tagName === "VIDEO") el.play().catch(() => {});
+    enterBeat(b > 0, 500);
+    window.deck = {advance, back, jumpTo, scenes, videos, get cur() { return cur; }, get beat() { return beat; }};
+    stage.focus(); wake();
+  });
+})();
