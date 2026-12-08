@@ -56,15 +56,15 @@ def ols_hc1(y, X, w=None):
     return b, np.sqrt(np.diag(V))
 
 
-def effect(sub: pd.DataFrame, fe=("age", "year"), weighted=False) -> dict:
+def effect(sub: pd.DataFrame, fe=("age", "year"), weighted=False, y="logw") -> dict:
     X = sub[["ma", "female"]].astype(float)
     for f in fe:
         X = X.join(pd.get_dummies(sub[f], prefix=f, drop_first=True, dtype=float))
     X.insert(0, "const", 1.0)
     X = X.loc[:, (X.std() > 0) | (X.columns == "const")]
-    b, se = ols_hc1(sub.logw, X, sub.wt if weighted else None)
+    b, se = ols_hc1(sub[y], X, sub.wt if weighted else None)
     k = list(X.columns).index("ma")
-    pct = lambda v: round(float(np.expm1(v) * 100), 1)
+    pct = (lambda v: round(float(v * 100), 1)) if y != "logw" else (lambda v: round(float(np.expm1(v) * 100), 1))  # 취업은 %p
     return {"pct": pct(b[k]), "ci": [pct(b[k] - 1.96 * se[k]), pct(b[k] + 1.96 * se[k])],
             "n_obs": int(len(sub)), "n_ma_obs": int(sub.ma.sum())}
 
@@ -78,6 +78,7 @@ def main(root: Path, out: Path) -> None:
     s["age"] = s["만연령"].astype(int)
     s["field"] = s["교육정도_전문대이상계열코드"].astype(int).map(FIELDS)
     s["employed"] = (s["경제활동구분코드"] == 1).astype(int)
+    s["occ3"] = s["3자리_8차직업소분류코드"].astype("Int64").astype(str).str.zfill(3)
     wage = s["최근3개월_월평균급여"]
     w = s[s["현직장종사상지위코드"].isin([1, 2, 3]) & wage.between(30, 3000)].copy()
     w["logw"] = np.log(w["최근3개월_월평균급여"])
@@ -123,6 +124,16 @@ def main(root: Path, out: Path) -> None:
     # 취업률(임금근로 여부와 무관, 경제활동구분 1=취업)
     res["employment_gap_pp"] = {k: round(float((s[(s.field == k) | (k == "문과 전체")].groupby("ma").employed.mean().diff().iloc[-1]) * 100), 1) for k in groups}
 
+    # 같은 나이·성별·연도끼리 본 취업률 차이(%p, 가중). 종교인 제외는 임금과 똑같이 맞춘다(취업자 중 종교 관련 종사자를 뺀다).
+    s_norel = s[s.occ3 != RELIGION]
+    sgroups = {"문과 전체": s_norel, **{f: s_norel[s_norel.field == f] for f in FIELDS.values()}}
+    res["employment_gap_adj_no_religion_weighted"] = {k: effect(g, weighted=True, y="employed") for k, g in sgroups.items()}
+    res["employment_gap_adj_weighted"] = {k: effect(g, weighted=True, y="employed") for k, g in
+                                          {"문과 전체": s, **{f: s[s.field == f] for f in FIELDS.values()}}.items()}
+    res["employment_by_age_no_religion_weighted"] = {k: {f"{a}-{b}": {**effect(g[g.age.between(a, b)], fe=("year",), weighted=True, y="employed"),
+                                                                       "ba_rate": round(float(np.average(g[(g.ma == 0) & g.age.between(a, b)].employed, weights=g[(g.ma == 0) & g.age.between(a, b)].wt)), 3)}
+                                                          for a, b in BANDS} for k, g in sgroups.items()}
+
     # 목회자(종교 관련 종사자) 제외는 결과(직업)로 거르는 것이라 본 분석이 아니라 민감도다. 신학 석사→목회는 별도 직업 경로라 따로 본다.
     res["premium_weighted_no_religion"] = {k: effect(g[g.index.isin(norel.index)], weighted=True) for k, g in groups.items()}
     res["premium_by_age_no_religion_weighted"] = {k: {f"{a}-{b}": effect(g[g.age.between(a, b) & g.index.isin(norel.index)], fe=("year",), weighted=True) for a, b in BANDS}
@@ -138,20 +149,27 @@ def main(root: Path, out: Path) -> None:
     annual = {a: prof[f"{lo}-{hi}"]["연소득"] for lo, hi in BANDS + [(60, 64)] for a in range(lo, hi + 1)}
     gap = {"문과 전체": deep["break_even"]["gap10_manwon"], "인문": deep["split_break_even"]["인문"]["gap10_manwon"],
            "사회과학": deep["split_break_even"]["사회"]["gap10_manwon"], "경영·행정·법": deep["split_break_even"]["사회"]["gap10_manwon"]}
+    # 석사의 나이별 연소득 = 학사 연소득 × (1 + 임금 차이) × (석사 취업률 / 학사 취업률). 취업률 차이까지 넣어야 석사에 유리한 쪽을 다 넣은 값이다.
     be = {}
     for k in groups:
         band = res["premium_by_age_no_religion_weighted"][k]
-        prem = {a: band[f"{lo}-{hi}"]["pct"] for lo, hi in BANDS for a in range(lo, hi + 1)}
-        cases = {}
-        for tname, t in (("등록금0", 0), *((f"등록금{v}", v) for v in TUITION_2Y.values())):
-            for r in (0.0, 0.03):
-                cum, hit = -(gap[k] + t), None
-                for a in range(35, 61):
-                    cum += annual[a] * max(prem[min(a, 59)], -100) / 100 / (1 + r) ** (a - 34)
-                    if cum >= 0 and hit is None:
-                        hit = a
-                cases[f"{tname}_할인{int(r * 100)}%"] = hit
-        be[k] = {"gap10_manwon": gap[k], "ages": cases}
+        eband = res["employment_by_age_no_religion_weighted"][k]
+        key = lambda a: next(f"{lo}-{hi}" for lo, hi in BANDS if lo <= min(a, 59) <= hi)
+        wage_only = {a: band[key(a)]["pct"] / 100 for a in range(35, 61)}
+        with_emp = {a: (1 + band[key(a)]["pct"] / 100) * (eband[key(a)]["ba_rate"] + eband[key(a)]["pct"] / 100) / eband[key(a)]["ba_rate"] - 1 for a in range(35, 61)}
+        out_k = {"gap10_manwon": gap[k]}
+        for name, prem in (("ages", with_emp), ("ages_wage_only", wage_only)):
+            cases = {}
+            for tname, t in (("등록금0", 0), *((f"등록금{v}", v) for v in TUITION_2Y.values())):
+                for r in (0.0, 0.03):
+                    cum, hit = -(gap[k] + t), None
+                    for a in range(35, 61):
+                        cum += annual[a] * max(prem[a], -1) / (1 + r) ** (a - 34)
+                        if cum >= 0 and hit is None:
+                            hit = a
+                    cases[f"{tname}_할인{int(r * 100)}%"] = hit
+            out_k[name] = cases
+        be[k] = out_k
     res["break_even_by_field"] = be
 
     (out / "lfs.json").write_text(json.dumps(res, ensure_ascii=False, indent=1))

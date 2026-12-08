@@ -105,7 +105,7 @@
     const M = sc.meta || {};
     const meta = M.labelEn || M.labelKr ? `<header class="s-meta"><b>${esc(M.labelEn || "")}</b><span>${esc(M.labelKr || "")}</span></header>` : "";
     const rise = (t, delay) => `<span class="s-ln"><span style="animation-delay:${delay.toFixed(2)}s">${esc(t)}</span></span>`;
-    if (sc.template === "title") {
+    if (sc.template === "title" || sc.template === "thanks") {
       d.className = "sys s-cover";
       d.innerHTML = meta + `<div class="s-stack">
           <p class="s-lead">${esc(M.subtitle || "")}</p>
@@ -121,7 +121,7 @@
     return d;
   }
   function template(kind, sc) {
-    if (kind === "title" || kind === "agenda") return sysPage(sc);
+    if (kind === "title" || kind === "agenda" || kind === "thanks") return sysPage(sc);
     const d = document.createElement("div");
     d.className = "tpl" + (kind === "outro" ? " center" : "");
     if (kind === "intro") {
@@ -199,7 +199,7 @@
   // ---------- 문장 ----------
   const textEl = $("#text"), scrim = $("#scrim");
   function lineHTML(line) {
-    return esc(line).replace(/\[\[(.+?)\]\]/g, (_, w) => `<span class="sel">${w}<span class="box">${"<i></i>".repeat(8)}</span></span>`);
+    return esc(line).replace(/\[\[(.+?)\]\]/g, (_, w) => `<span class="sel">${w}</span>`);
   }
   const VIZ = {
     myth: () => `<div class="stat"><span><small>학사</small>314.6만 원</span><span class="arrow">→</span><span><small>석사</small>496.2만 원</span></div>`,
@@ -245,10 +245,11 @@
     beven: (sc, bt) => {
       const B = content.panel.lfs.be, x = (a) => 230 + (a - 35) / 25 * 520, n = (bt && bt.show) || 3;
       const rows = [["경영·행정·법", B["경영·행정·법"]], ["사회과학", B["사회과학"]], ["인문", B["인문"]]].slice(0, n).map(([lab, [lo, hi]], i) => {
-        const yy = 40 + i * 70, never = lo == null, col = never ? "#ff8a5b" : "#ffffff";
+        const yy = 40 + i * 70, never = hi == null, col = never ? "#ff8a5b" : "#ffffff";
+        const txt = lo == null ? "60세까지 못 찾음" : never ? `국립 ${lo}세 · 사립 못 찾음` : lo === hi ? `${lo}세` : `${lo}~${hi}세`;
         return `<text x="0" y="${yy + 9}" font-size="26" fill="currentColor">${lab}</text>
           <rect class="${!(bt && bt.show) || i === n - 1 ? "grow" : ""}" x="${x(35)}" y="${yy - 12}" width="${(never ? x(60) : x(hi)) - x(35)}" height="24" fill="${col}" fill-opacity="${never ? .45 : .8}"/>
-          <text x="${never ? x(60) - 8 : x(hi) + 12}" y="${yy + 10}" font-size="27" font-weight="700" text-anchor="${never ? "end" : "start"}" fill="${col}">${never ? "60세까지 못 찾음" : `${lo}~${hi}세`}</text>`;
+          <text x="${never ? x(60) - 8 : x(hi) + 12}" y="${yy + 10}" font-size="27" font-weight="700" text-anchor="${never ? "end" : "start"}" fill="${col}">${txt}</text>`;
       }).join("");
       return `<svg viewBox="0 0 800 240" style="width:calc(var(--u)*44)">
         <line x1="${x(35)}" x2="${x(35)}" y1="10" y2="210" stroke="currentColor" stroke-opacity=".5"/>

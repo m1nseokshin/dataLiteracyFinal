@@ -65,7 +65,9 @@ panel["lfs"] = {
     "humAll": {"pct": wa["인문"]["pct"], "ci": wa["인문"]["ci"], "n": wa["인문"]["n_ma_obs"]},
     "hum3034": {"pct": age_w["인문"]["30-34"]["pct"], "ci": age_w["인문"]["30-34"]["ci"]},
     "clergyShare": lf["religion_share"]["인문"]["석사"], "clergyShareBA": lf["religion_share"]["인문"]["학사"], "all": wa["문과 전체"]["pct"],
-    "be": {k: be_f(k) for k in ("경영·행정·법", "사회과학", "인문")},
+    "be": {k: be_f(k) for k in ("경영·행정·법", "사회과학", "인문")},  # 월급 + 취업률 차이까지 넣은 본전 나이
+    "beWageOnly": {k: [lf["break_even_by_field"][k]["ages_wage_only"][f"등록금{t}_할인0%"] for t in (nat, pri)] for k in ("경영·행정·법", "사회과학", "인문")},
+    "empGap": {k: lf["employment_gap_adj_no_religion_weighted"][k]["pct"] for k in ("경영·행정·법", "사회과학", "인문")},
 }
 text = target.read_text()
 new, n = re.subn(r"^    panel: .*$", "    panel: " + json.dumps(panel, ensure_ascii=False) + ",", text, flags=re.M)
