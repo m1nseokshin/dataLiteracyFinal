@@ -37,11 +37,11 @@
     /* 오른쪽: 대본 */
     #right { display: flex; flex-direction: column; min-height: 0; background: var(--card); border-radius: 16px; padding: 26px 30px; }
     #timing { display: flex; justify-content: space-between; align-items: center; gap: 12px; color: var(--dim); font-size: 15px; font-weight: 600; font-variant-numeric: tabular-nums; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
-    #timing .left { display: flex; gap: 16px; align-items: center; white-space: nowrap; }
-    #timing .left:last-child { gap: 8px; }
+    #timing .left { display: flex; gap: 12px; align-items: center; white-space: nowrap; }
+    #timing .left:last-child { gap: 6px; }
     #clock { font-size: 24px; color: var(--text); font-weight: 700; min-width: 4.2em; }
     #clock.over { color: var(--accent); }
-    #timing button { all: unset; cursor: pointer; white-space: nowrap; padding: 6px 14px; border-radius: 999px; border: 1px solid var(--line); color: var(--text); font-size: 14px; }
+    #timing button { all: unset; cursor: pointer; white-space: nowrap; padding: 6px 10px; border-radius: 999px; border: 1px solid var(--line); color: var(--text); font-size: 14px; }
     #script { position: relative; flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-top: 22px; }
     #script p { margin: 0 0 .7em; font-size: var(--fs, 30px); line-height: 1.6; letter-spacing: -.01em; font-weight: 500; word-break: keep-all; }
     #script .seg { transition: opacity .2s; }
@@ -51,6 +51,19 @@
     #script .cut.end { background: transparent; box-shadow: inset 0 0 0 2px var(--accent); color: var(--accent); font-size: .55em; padding: .1em .6em; }
     #script .cue { display: block; margin: .2em 0 .9em; color: var(--accent); font-size: 15px; font-weight: 700; letter-spacing: .02em; }
     #sizes { display: flex; gap: 6px; }
+
+    /* 대본 편집 (로컬 서버에서만) */
+    #editor { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding-top: 18px; }
+    #editText { flex: 1; min-height: 0; resize: none; background: var(--bg); color: var(--text); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px;
+      font: 500 calc(var(--fs, 30px) * .85)/1.65 "Pretendard Variable", system-ui, sans-serif; -webkit-user-select: text; user-select: text; word-break: keep-all; }
+    #editText:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+    #editFoot { display: flex; justify-content: space-between; align-items: center; gap: 14px; }
+    #editInfo { color: var(--dim); font-size: 14px; font-weight: 600; word-break: keep-all; }
+    #editInfo.bad { color: var(--accent); }
+    #editActions { display: flex; gap: 8px; flex: none; }
+    #editActions button { all: unset; cursor: pointer; white-space: nowrap; padding: 10px 22px; border-radius: 10px; border: 1px solid var(--line); font-weight: 700; }
+    #editActions #saveBtn { background: var(--accent); border-color: transparent; color: #fff; }
+    #app.editing #nav { opacity: .3; pointer-events: none; }
 
     /* 아래: 넘기기 */
     #nav { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr auto 1fr; gap: 12px; }
@@ -99,9 +112,17 @@
         <div class="left">
           <div id="sizes"><button id="smaller" aria-label="글자 작게">가−</button><button id="bigger" aria-label="글자 크게">가+</button></div>
           <button id="timerBtn">시작</button><button id="resetBtn">초기화</button>
+          <button id="editBtn" hidden>편집</button>
         </div>
       </div>
       <div id="script"></div>
+      <div id="editor" hidden>
+        <textarea id="editText" spellcheck="false" aria-label="대본 편집"></textarea>
+        <div id="editFoot">
+          <span id="editInfo"></span>
+          <div id="editActions"><button id="cancelBtn">취소</button><button id="saveBtn">저장</button></div>
+        </div>
+      </div>
     </section>
     <nav id="nav">
       <button id="prevBtn">← 이전</button>
@@ -120,10 +141,14 @@
   const SECTION_NAME = {1: "Background 배경", 2: "Insight 동향", 3: "Solution 따져 본 결과", 4: "Conclusion 결론"};
 
   // 주소 #who-2 → 덱도 같은 장면·비트로 연다
-  frame.src = "../index.html" + (location.hash || "");
+  // 방금 저장한 대본이 보이도록, 캐시에 남은 옛 파일을 새로 받은 뒤에 연다
+  const hash = location.hash || "";
+  Promise.all(["../index.html", "../content.js", "../scenes.js", "../deck.js"].map((u) => fetch(u, {cache: "reload"}).then((r) => r.text()).catch(() => {})))
+    .then(() => { frame.src = "../index.html" + hash; });
 
   let deck = null, content = null, scenes = [], main = 0, last = "";
   let running = false, startedAt = 0, acc = 0;
+  let editing = null; // 편집 중인 장표 { id, beats, original }
 
   const ready = setInterval(() => {
     const w = frame.contentWindow;
@@ -138,6 +163,7 @@
   const talkUntil = (i) => scenes.slice(0, i).reduce((a, s) => a + (content.talk[s.id] || 0), 0);
 
   function render(force) {
+    if (editing) return;
     const i = deck.cur, b = deck.beat, sc = scenes[i], key = `${i}-${b}`;
     if (!force && key === last) return;
     const sceneChanged = !last || last.split("-")[0] !== String(i);
@@ -205,16 +231,87 @@
   let sx = 0, sy = 0, st = 0;
   addEventListener("touchstart", (e) => { const t = e.touches[0]; sx = t.clientX; sy = t.clientY; st = Date.now(); }, {passive: true});
   addEventListener("touchend", (e) => {
-    if (!$("#list").hidden) return;
+    if (editing || !$("#list").hidden) return;
     const t = e.changedTouches[0], dx = t.clientX - sx, dy = t.clientY - sy;
     if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy) * 1.5 && Date.now() - st < 800) dx < 0 ? next() : prev();
   }, {passive: true});
   // 키보드·블루투스 리모컨
   addEventListener("keydown", (e) => {
+    if (editing) { // 글 쓰는 동안에는 장표를 넘기지 않는다. Esc 취소, ⌘S 저장
+      if (e.isComposing) return;
+      if (e.key === "Escape") cancelEdit();
+      else if (e.key.toLowerCase() === "s" && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save(); }
+      return;
+    }
     if (["ArrowRight", "PageDown", " ", "ArrowDown"].includes(e.key)) { e.preventDefault(); next(); }
     else if (["ArrowLeft", "PageUp", "ArrowUp"].includes(e.key)) { e.preventDefault(); prev(); }
     else if (e.key === "Escape") $("#list").hidden = true;
   });
+
+  // 대본 편집: 로컬 서버(scripts/script_server.py)가 content.js에 저장한다. 배포된 사이트에서는 버튼이 안 보인다
+  fetch("../api/notes").then((r) => (r.ok ? r.json() : null)).then((j) => { if (j && j.writable) $("#editBtn").hidden = false; }).catch(() => {});
+
+  // 줄바꿈은 띄어쓰기로, '/'는 앞뒤 한 칸으로 맞춘다 (3/4 같은 숫자 사이는 그대로)
+  const normalize = (t) => t.replace(/\s+/g, " ")
+    .replace(/ ?\/ ?/g, (m, at, all) => (/\d/.test(all[at - 1] || "") && /\d/.test(all[at + m.length] || "") ? m : " / "))
+    .replace(/\s+/g, " ").trim().replace(/^\/ | \/$/g, "");
+
+  function checkEdit() {
+    const text = normalize($("#editText").value);
+    const cuts = text.split(" / ").length - 1, need = editing.beats - 1;
+    const chars = text.replace(/ \/ /g, "").replace(/\s/g, "").length, talk = content.talk[editing.id] || 0;
+    const wrong = cuts !== need, long = talk && chars / talk > 4.35;
+    $("#editInfo").textContent = (wrong ? `/ 를 ${need}개 넣어 주세요 (지금 ${cuts}개)` : need ? `/ ${cuts}개 맞음` : "/ 없이 쓰는 장표")
+      + (talk ? ` · 읽는 데 약 ${Math.round(chars / 4.2)}초 (배정 ${talk}초)${long ? " 조금 깁니다" : ""}` : "");
+    $("#editInfo").classList.toggle("bad", wrong || !!long);
+    return {text, ok: !wrong && !!text};
+  }
+
+  function openEdit() {
+    if (!deck) return;
+    const sc = scenes[deck.cur], original = content.notes[sc.id] || "";
+    editing = {id: sc.id, beats: sc.beats.length, original};
+    $("#editText").value = original;
+    $("#script").hidden = true; $("#editor").hidden = false; $("#editBtn").hidden = true; $("#list").hidden = true;
+    $("#app").classList.add("editing");
+    checkEdit();
+    $("#editText").focus();
+  }
+
+  function closeEdit() {
+    editing = null;
+    $("#script").hidden = false; $("#editor").hidden = true; $("#editBtn").hidden = false;
+    $("#app").classList.remove("editing");
+    render(true);
+  }
+
+  function cancelEdit() {
+    if (normalize($("#editText").value) !== editing.original && !confirm("고친 내용을 버릴까요?")) return;
+    closeEdit();
+  }
+
+  async function save() {
+    const {text, ok} = checkEdit(), id = editing.id;
+    if (!ok) return;
+    try {
+      const r = await fetch("../api/notes", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({id, text})});
+      const j = await r.json().catch(() => ({}));
+      if (!r.ok) throw new Error(j.error || `오류 ${r.status}`);
+    } catch (err) { // 편집창은 그대로 둬서 글이 사라지지 않게
+      $("#editInfo").textContent = `저장하지 못했습니다: ${err.message}`;
+      $("#editInfo").classList.add("bad");
+      return;
+    }
+    content.notes[id] = text;
+    $("#list ol").innerHTML = ""; buildList();
+    closeEdit();
+  }
+
+  $("#editBtn").onclick = openEdit;
+  $("#cancelBtn").onclick = cancelEdit;
+  $("#saveBtn").onclick = save;
+  $("#editText").addEventListener("input", checkEdit);
+  addEventListener("beforeunload", (e) => { if (editing && normalize($("#editText").value) !== editing.original) e.preventDefault(); });
 
   // 연습용 시계
   const elapsed = () => acc + (running ? (Date.now() - startedAt) / 1000 : 0);
