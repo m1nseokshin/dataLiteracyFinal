@@ -120,7 +120,22 @@
     }
     return d;
   }
+  // 본전 계산기 장표: 같은 계산기(calc.js)를 장표 안에 띄운다. 비트마다 b.calc의 선택으로 바뀌고, 청중 앞에서 직접 눌러 볼 수도 있다.
+  function calcPage(sc) {
+    const d = document.createElement("div");
+    const M = sc.meta || {};
+    d.className = "sys s-calc";
+    d.innerHTML = `<header class="s-meta"><b>${esc(M.labelEn || "")}</b><span>${esc(M.labelKr || "")}</span></header>
+      <h1 class="c-head">${esc(M.heading || "")}</h1><div class="c-body"></div>
+      <p class="c-note">${esc(M.note || "")}</p>
+      <footer class="s-foot"><span>${esc(M.author || "")}</span><span>${esc(M.url || M.course || "")}</span></footer>`;
+    const body = d.querySelector(".c-body");
+    d._calc = window.BreakevenCalc.mount(body, content.panel, (sc.beats[0] || {}).calc);
+    for (const t of ["pointerdown", "pointerup"]) body.addEventListener(t, (e) => e.stopPropagation()); // 눌러 볼 때 다음 장으로 넘어가지 않게
+    return d;
+  }
   function template(kind, sc) {
+    if (kind === "calc") return calcPage(sc);
     if (kind === "title" || kind === "agenda" || kind === "thanks") return sysPage(sc);
     const d = document.createElement("div");
     d.className = "tpl" + (kind === "outro" ? " center" : "");
@@ -331,6 +346,14 @@
     step();
   }
   function templateBeat(sc, beat, instant) {
+    if (sc.template === "calc") {
+      const c = front.querySelector(".s-calc")?._calc, b = sc.beats[beat] || {};
+      if (!c || !b.calc) return;
+      if (beat > 0) c.set(b.calc);
+      else if (!instant) textTimers.push(setTimeout(() => c.set(b.calc), 700)); // 장면이 들어오는 동안 기다렸다가 그래프를 그린다
+      else c.set(b.calc);
+      return;
+    }
     const tpl = front.querySelector(".tpl");
     if (!tpl) return;
     const b = sc.beats[beat] || {};

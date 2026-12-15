@@ -138,7 +138,7 @@
   const pad = (n) => String(n).padStart(2, "0");
   const fmt = (s) => `${Math.floor(s / 60)}:${pad(Math.floor(s % 60))}`;
   const frame = $("#deck");
-  const SECTION_NAME = {1: "Background 배경", 2: "Insight 동향", 3: "Solution 따져 본 결과", 4: "Conclusion 결론"};
+  const SECTION_NAME = {1: "Background 배경", 2: "Insight 동향", 3: "A/B 같은 조건 비교", 4: "Solution 계산기와 방향성"};
 
   // 주소 #who-2 → 덱도 같은 장면·비트로 연다
   // 방금 저장한 대본이 보이도록, 캐시에 남은 옛 파일을 새로 받은 뒤에 연다

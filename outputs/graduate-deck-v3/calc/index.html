@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <title>대학원 본전 계산기</title>
+  <link rel="stylesheet" href="../vendor/pretendard-variable.css">
+  <link rel="stylesheet" href="../calc.css">
+  <script defer src="../content.js"></script>
+  <script defer src="../calc.js"></script>
+</head>
+<body class="calc-page">
+  <main class="sys s-calc">
+    <header class="s-meta"><b>Service</b><span>대학원 본전 계산기</span></header>
+    <h1 class="c-head">전공을 고르면 본전 나이가 나옵니다</h1>
+    <div class="c-body" id="calc"></div>
+    <p class="c-note" id="note"></p>
+    <ul class="c-srcs" id="srcs"></ul>
+    <footer class="s-foot"><span>202466336 신민석</span><span>데이터리터러시의이해 기말발표</span></footer>
+  </main>
+  <script>
+    addEventListener("DOMContentLoaded", () => {
+      const C = window.graduateDeckContent;
+      document.getElementById("note").textContent = C.calcNote;
+      window.BreakevenCalc.mount(document.getElementById("calc"), C.panel);
+      // 계산에 쓴 자료의 출처(링크와 설명)
+      document.getElementById("srcs").innerHTML = ["lfs", "yp", "klips", "cpi", "tuition-national", "tuition-private", "pnu-tuition"].map((k) => {
+        const s = C.sources[k];
+        return `<li><b>${s.label}</b> — ${s.text}</li>`;
+      }).join("");
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+/* 대학원 본전 계산기 화면. 덱의 제목·목차와 같은 장표 디자인 시스템(무채색, Bold까지, 박스 없는 열린 레이아웃, 1px 선).
+   색은 계산 결과 하나에만 주황을 쓴다. 크기는 덱의 --u(=화면 폭 1%)를 따른다. */
+.s-calc .c-head { word-break: keep-all; margin: calc(var(--u) * 1.2) 0 calc(var(--u) * 1.6); font-size: calc(var(--u) * 3); font-weight: 700; letter-spacing: -.035em; line-height: 1.15; animation: sfade .7s .3s both; }
+.s-calc .c-body { margin-top: auto; display: grid; grid-template-columns: calc(var(--u) * 33) minmax(0, 1fr); column-gap: calc(var(--u) * 5); align-items: start; }
+.c-in { display: grid; gap: calc(var(--u) * 2.2); }
+.c-row { border-top: 1px solid #e6e6e6; padding-top: calc(var(--u) * 1.1); }
+.c-lab { display: block; margin-bottom: calc(var(--u) * .6); font-size: calc(var(--u) * 1.04); font-weight: 500; color: #999; letter-spacing: .02em; }
+.c-seg { display: grid; gap: calc(var(--u) * .2); }
+.c-seg button { all: unset; cursor: pointer; position: relative; box-sizing: border-box; padding: calc(var(--u) * .45) 0 calc(var(--u) * .45) calc(var(--u) * 1.5); font-size: calc(var(--u) * 2.3); font-weight: 700; letter-spacing: -.03em; line-height: 1.25; color: #c4c4c4; transition: color .25s; }
+.c-seg button small { font-size: .5em; font-weight: 600; letter-spacing: 0; margin-left: .5em; }
+.c-seg button::before { content: ""; position: absolute; left: 0; top: 18%; bottom: 18%; width: calc(var(--u) * .3); background: #e0592a; transform: scaleY(0); transition: transform .3s cubic-bezier(.2, .8, .2, 1); }
+.c-seg button.on { color: #111; }
+.c-seg button.on::before { transform: none; }
+.c-seg button:hover:not(.on) { color: #8a8a8a; }
+.c-seg button:focus-visible { outline: 2px solid #111; outline-offset: 2px; }
+
+.c-out { min-width: 0; border-top: 1px solid #111; padding-top: calc(var(--u) * 1.1); }
+.c-k { margin: 0; font-size: calc(var(--u) * 1.25); font-weight: 600; color: #6f6f6f; letter-spacing: -.01em; }
+.c-big { margin: calc(var(--u) * .1) 0 0; font-size: calc(var(--u) * 7.4); font-weight: 700; line-height: 1.1; letter-spacing: -.045em; color: #111; font-variant-numeric: tabular-nums; }
+.c-big small { font-size: .4em; font-weight: 700; margin-left: .08em; letter-spacing: -.02em; }
+.c-big .never { font-size: .46em; color: #e0592a; }
+.c-sub { margin: calc(var(--u) * .5) 0 0; max-width: calc(var(--u) * 46); font-size: calc(var(--u) * 1.15); font-weight: 600; line-height: 1.55; color: #6f6f6f; letter-spacing: -.01em; }
+.c-flag { margin: calc(var(--u) * .3) 0 0; min-height: calc(var(--u) * 1.2); font-size: calc(var(--u) * .95); font-weight: 600; color: #e0592a; }
+.c-chart { margin-top: calc(var(--u) * .6); }
+.c-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.c-svg text { font-family: "Pretendard Variable", Pretendard, sans-serif; }
+.c-t { font-size: 17px; font-weight: 600; fill: #6f6f6f; }
+.c-hit { font-size: 27px; font-weight: 700; fill: #e0592a; }
+.c-zero { stroke: #111; stroke-width: 1.5; stroke-dasharray: 5 6; }
+.c-line { fill: none; stroke: #111; stroke-width: 4; stroke-linejoin: round; stroke-linecap: round; }
+.c-dot { fill: #e0592a; }
+.s-calc .c-note { margin: calc(var(--u) * 1.2) 0 calc(var(--u) * 1.2); max-width: calc(var(--u) * 78); font-size: calc(var(--u) * .9); font-weight: 500; line-height: 1.55; color: #999; animation: sfade .8s .9s both; }
+
+/* 값이 바뀔 때마다 선이 다시 그려지고 숫자가 올라온다 */
+.flash .c-line { stroke-dasharray: 1; stroke-dashoffset: 1; animation: cdraw 1.3s .15s cubic-bezier(.4, 0, .2, 1) forwards; }
+.flash .c-dot, .flash .c-hit { opacity: 0; animation: sfade .5s 1.2s forwards; }
+.flash .c-big { animation: cpop .6s cubic-bezier(.2, .8, .2, 1); }
+@keyframes cdraw { to { stroke-dashoffset: 0; } }
+@keyframes cpop { from { opacity: 0; transform: translateY(18%); } to { opacity: 1; transform: none; } }
+
+/* 단독 페이지(/calc/): 스크롤되는 일반 페이지. 좁은 화면(휴대폰)에서는 한 줄로 쌓는다 */
+body.calc-page { margin: 0; background: #fff; overflow: auto; --u: max(.95vw, 7px); }
+.calc-page .sys { position: static; min-height: 100vh; height: auto; overflow: visible; }
+.calc-page .s-calc .c-body { margin-top: calc(var(--u) * 4); }
+.calc-page .c-srcs { margin: calc(var(--u) * 1.4) 0 0; padding: 0; list-style: none; font-size: calc(var(--u) * .95); line-height: 1.7; color: #6f6f6f; }
+.calc-page .c-srcs b { color: #111; font-weight: 700; }
+@media (max-width: 800px) {
+  body.calc-page { --u: 2.5vw; }
+  .calc-page .s-calc .c-body { grid-template-columns: 1fr; row-gap: calc(var(--u) * 3); }
+  .calc-page .c-big { font-size: calc(var(--u) * 9); }
+  .calc-page .c-sub, .calc-page .c-srcs, .calc-page .s-calc .c-note { font-size: calc(var(--u) * 1.5); }
+  .calc-page .c-lab, .calc-page .s-meta { font-size: calc(var(--u) * 1.4); }
+  .calc-page .s-calc .c-head { font-size: calc(var(--u) * 4.4); }
+  .calc-page .s-foot { font-size: calc(var(--u) * 1.5); }
+}
+
+/* 단독 페이지에는 덱의 .sys 기본 스타일이 없어서 필요한 만큼만 다시 둔다 */
+body.calc-page { color: #111; font: 16px/1.5 "Pretendard Variable", Pretendard, system-ui, sans-serif; }
+.calc-page .sys { background: #fff; padding: calc(var(--u) * 5.21) calc(var(--u) * 6.25); box-sizing: border-box; display: flex; flex-direction: column; }
+.calc-page .s-meta { display: flex; gap: calc(var(--u) * .6); font-size: calc(var(--u) * 1.04); line-height: 1.4; letter-spacing: .01em; }
+.calc-page .s-meta b { font-weight: 700; }
+.calc-page .s-meta span { color: #999; font-weight: 500; }
+.calc-page .s-foot { display: flex; justify-content: space-between; gap: 1em; font-size: calc(var(--u) * 1.25); font-weight: 600; line-height: 1.65; padding-top: calc(var(--u) * 1.1); border-top: 1px solid #e6e6e6; }
+.calc-page .s-foot span:last-child { color: #6f6f6f; }
+@keyframes sfade { from { opacity: 0; } to { opacity: 1; } }

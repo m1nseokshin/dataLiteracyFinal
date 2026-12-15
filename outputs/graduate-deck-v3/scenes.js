@@ -27,12 +27,13 @@
     date: "2026. 12",
   };
 
-  // 발표 흐름: Background(왜 조사했나) → Insight(보이는 동향) → Solution(직접 따져 본 결과와 앞으로) → Conclusion(그래서 무엇을 할까)
+  // 발표 흐름: Background(왜 조사했나) → Insight(공고와 통계가 엇갈린다) → A/B(같은 조건끼리 바로 취업과 석사 진학을 비교)
+  //            → Solution(본전 계산기로 내 경우를 넣어 보고, 학위보다 하고 싶은 일이 먼저라는 방향 제시)
   const SECTIONS = [
     ["Background", "떨어지는 취업률, 고민되는 대학원"],
     ["Insight", "엇갈린 신호: 공고와 통계"],
-    ["Solution", "직접 따져 본 돈과 공고"],
-    ["Conclusion", "학위보다 하고 싶은 일"],
+    ["A/B", "바로 취업과 석사 진학, 같은 조건 비교"],
+    ["Solution", "본전 계산기와 방향성"],
   ];
 
   window.graduateDeckSections = SECTIONS;
@@ -68,11 +69,23 @@
       ],
     },
     {
+      id: "data", title: "사용한 자료", template: "agenda", enter: "lift", sources: ["moe", "yp", "klips", "lfs"],
+      meta: {...META, heading: "Data"},
+      agenda: [
+        ["교육부 취업통계", "2024년 졸업자 · 취업률과 평균 소득"],
+        ["청년패널", `한국고용정보원 · 문과 졸업자 ${won(P.n)}명 추적`],
+        ["노동패널", `한국노동연구원 · ${K.years[0]}~${K.years[1]}년 추적 조사`],
+        ["지역별고용조사", `국가데이터처 · 문과 석사 ${won(L.nMA)}건, 예술 ${won(P.lfsArts.nMA)}건`],
+        ["채용공고", "2026년 기업·공공기관 · 학위 조건"],
+      ],
+      beats: [{}],
+    },
+    {
       id: "myth", ch: 2, title: "석사가 더 번다는 통계의 착시", video: "03-myth", enter: "tear", tone: "dark",
       palette: ["#f6d04a", "#f2b3ad"], sources: ["moe", "klips"],
       eb: "통계에서 보이는 동향",
       beats: [
-        {h: "반면 통계상 석사는\n한 달에 [[180만 원]] 더 번다", viz: "myth", body: "2024년 졸업자(전 계열) 월평균 소득, 건강보험 직장가입자 기준", src: "교육부·한국교육개발원 2024년 고등교육기관 졸업자 취업통계", until: 0.8},
+        {h: "통계상 석사는\n한 달에 [[180만 원]] 더 번다", viz: "myth", body: "2024년 졸업자(전 계열) 월평균 소득, 건강보험 직장가입자 기준", src: "교육부·한국교육개발원 2024년 고등교육기관 졸업자 취업통계", until: 0.8},
         {ch: 3, eb: "직접 따져 보니", h: `그런데 석사의 [[절반 가까이]]는\n학부 졸업 4년이 지나서 취득했다`, body: "그사이 일하며 쌓은 경력이 석사 평균 소득에 섞입니다. 학부 졸업 직후 진학한 사람을 따로 봐야 합니다.",
          src: `한국노동패널, 학사·석사 졸업 연도가 모두 확인된 문과 석사 ${won(K.timingN)}명 중 ${K.laterShare}%`},
       ],
@@ -107,25 +120,6 @@
       ],
     },
     {
-      id: "pain", ch: 3, title: "석사가 지름길도 아니다", video: "10-pain", alt: "omni/10-pain-omni-clean", enter: "slam", tone: "light", fit: {shift: 10, bg: "linear-gradient(180deg, #1d4a55 0%, #12303d 50%, #0b1626 100%)"},
-      palette: ["#0e3d3d", "#081a28"], sources: ["kallo", "energy"],
-      eb: "공고를 보니",
-      beats: [
-        {h: "석사를 우대하는 공고도\n[[경력]]을 함께 요구했다", body: "석사를 우대하거나 요구하는 공고 중에도 실무 경험을 함께 요구한 곳이 있었습니다."},
-        {h: "석사 우대인데도\n[[인턴 6개월]] 필수", body: "신입 지원 자격에 관련 인턴 누적 6개월 이상", src: "깔로 공공·시장 조사 연구원 채용공고(2026년 3월, 사람인)"},
-        {h: "석사를 마친 뒤에도\n[[실무 2년]] 더", body: "박사가 아니면 관련 석사 취득 후 관련 실무 2년 이상", src: "한국에너지공단 에너지정책 연구 전문경력직 채용공고(2026년 9월, 잡알리오)"},
-      ],
-    },
-    {
-      id: "postings", ch: 3, title: "석사가 꼭 필요한 일", video: "06-postings", enter: "portal", tone: "light",
-      palette: ["#13203f", "#24355f"], sources: ["embrain-entry", "cj-insight", "kdi-opinion", "kdi-policy"],
-      eb: "석사가 꼭 필요한 일", src: "2026년 채용공고: 마크로밀엠브레인(6월), CJ제일제당(8월), 한국개발연구원(10월, 잡알리오) · 학위 조건이 대비되는 공고를 골라 읽은 사례로, 전체 공고의 대표값은 아닙니다",
-      beats: [
-        {h: "소비자 조사 신입은\n[[학사]]로 충분했다", body: "마크로밀엠브레인 신입은 4년제 졸업이면 지원 가능. CJ제일제당 소비자 인사이트는 학위 조건 없이 관련 경력 7년 이상을 요구했습니다.", until: 7},
-        {h: "정책 연구는\n[[경제·경영 석사]]가 지원 조건", body: "같은 KDI 채용에서도 여론분석은 학사로, 거시·금융정책 연구는 석사 이상만 지원할 수 있었습니다."},
-      ],
-    },
-    {
       id: "breakeven", ch: 3, title: "본전을 찾는 나이", video: "07-breakeven", enter: "fade", tone: "light", vizPanel: true,
       fit: {shift: 14, bg: "linear-gradient(180deg, #3a4656 0%, #2a3542 55%, #1d2530 100%)"},
       palette: ["#2a3a5c", "#0f1626"], sources: ["lfs", "yp", "klips", "cpi", "tuition-national", "tuition-private"],
@@ -138,12 +132,19 @@
       ],
     },
     {
-      id: "apply", ch: 4, title: "내 경우에 대입하기", video: "11-apply", enter: "wipe", tone: "light", scrim: "strong",
-      palette: ["#c98d55", "#553620"], sources: ["kdi-policy"],
-      eb: "그래서 이렇게 해 보세요",
+      id: "calc", ch: 4, title: "본전 계산기", template: "calc", enter: "lift", sources: ["lfs", "yp", "klips", "cpi", "tuition-national", "tuition-private", "pnu-tuition"],
+      meta: {...META, labelEn: "Service", labelKr: "대학원 본전 계산기", heading: "전공을 고르면 본전 나이가 나옵니다",
+             note: window.graduateDeckContent.calcNote,
+             url: "m1nseokshin.github.io/dataLiteracyFinal/calc"},
+      beats: [{calc: {field: "예술·디자인", tier: "national"}}, {calc: {field: "경영·행정·법", tier: "national"}}],
+    },
+    {
+      id: "postings", ch: 4, title: "석사가 꼭 필요한 일", video: "06-postings", enter: "portal", tone: "light",
+      palette: ["#13203f", "#24355f"], sources: ["embrain-entry", "cj-insight", "kdi-opinion", "kdi-policy"],
+      eb: "석사가 꼭 필요한 일", src: "2026년 채용공고: 마크로밀엠브레인(6월), CJ제일제당(8월), 한국개발연구원(10월, 잡알리오) · 학위 조건이 대비되는 공고를 골라 읽은 사례로, 전체 공고의 대표값은 아닙니다",
       beats: [
-        {h: "관심 공고에서\n하고 싶은 업무에 [[밑줄]]", body: "직무 소개와 자격 요건을 나란히 놓고 봅니다. 예: KDI 거시·금융정책연구부 연구원"},
-        {h: "그 업무가 석사를 요구하면 대학원,\n아니면 [[먼저 취업]]", small: true, body: "학위가 목표가 아니라, 그 일을 하는 데 학위가 필요한지가 기준입니다."},
+        {h: "소비자 조사 신입은\n[[학사]]로 충분했다", body: "마크로밀엠브레인 신입은 4년제 졸업이면 지원 가능. CJ제일제당 소비자 인사이트는 학위 조건 없이 관련 경력 7년 이상을 요구했습니다.", until: 7},
+        {h: "정책 연구는\n[[경제·경영 석사]]가 지원 조건", body: "같은 KDI 채용에서도 여론분석은 학사로, 거시·금융정책 연구는 석사 이상만 지원할 수 있었습니다."},
       ],
     },
     {
@@ -162,11 +163,30 @@
     },
     // 부록: 발표 흐름에서는 빠지고, 질의응답 때 목록(O)이나 주소 #factors로 연다
     {
+      id: "apply", ch: 4, backup: true, title: "부록: 공고에서 하고 싶은 업무 찾기", video: "11-apply", enter: "wipe", tone: "light", scrim: "strong",
+      palette: ["#c98d55", "#553620"], sources: ["kdi-policy"],
+      eb: "그래서 이렇게 해 보세요",
+      beats: [
+        {h: "관심 공고에서\n하고 싶은 업무에 [[밑줄]]", body: "직무 소개와 자격 요건을 나란히 놓고 봅니다. 예: KDI 거시·금융정책연구부 연구원"},
+        {h: "그 업무가 석사를 요구하면 대학원,\n아니면 [[먼저 취업]]", small: true, body: "학위가 목표가 아니라, 그 일을 하는 데 학위가 필요한지가 기준입니다."},
+      ],
+    },
+    {
       id: "factors", ch: 3, backup: true, title: "부록: 월급을 가르는 건 대학원이 아니었다", video: "09-weights", enter: "wipe", tone: "light", vizPanel: true, flip: true, scrim: "strong",
       palette: ["#2b2b2e", "#0d0d0f"], sources: ["yp"],
       eb: "출신 대학·집안까지 맞추면", src: `청년패널, 졸업 연차·조사 연도를 맞춘 회귀분석(${won(P.effects.n_people)}명)`,
       beats: [
         {h: "월급을 더 크게 가르는 것은\n[[대학원이 아니었다]]", viz: "effects", until: .6, body: `출신 대학·집안 배경까지 함께 반영한 비교에서 여성 ${pc(eff["여성"])}, 수도권 대학 ${pc(eff["수도권 대학"])}, 경영·경제 전공 ${pc(eff["경영·경제 전공"])}. 대학원 진학은 ${pc(eff["대학원 진학"])}로 여기서도 차이가 확인되지 않았습니다.`},
+      ],
+    },
+    {
+      id: "pain", ch: 3, backup: true, title: "부록: 석사가 지름길도 아니다", video: "10-pain", alt: "omni/10-pain-omni-clean", enter: "slam", tone: "light", fit: {shift: 10, bg: "linear-gradient(180deg, #1d4a55 0%, #12303d 50%, #0b1626 100%)"},
+      palette: ["#0e3d3d", "#081a28"], sources: ["kallo", "energy"],
+      eb: "공고를 보니",
+      beats: [
+        {h: "석사를 우대하는 공고도\n[[경력]]을 함께 요구했다", body: "석사를 우대하거나 요구하는 공고 중에도 실무 경험을 함께 요구한 곳이 있었습니다."},
+        {h: "석사 우대인데도\n[[인턴 6개월]] 필수", body: "신입 지원 자격에 관련 인턴 누적 6개월 이상", src: "깔로 공공·시장 조사 연구원 채용공고(2026년 3월, 사람인)"},
+        {h: "석사를 마친 뒤에도\n[[실무 2년]] 더", body: "박사가 아니면 관련 석사 취득 후 관련 실무 2년 이상", src: "한국에너지공단 에너지정책 연구 전문경력직 채용공고(2026년 9월, 잡알리오)"},
       ],
     },
   ];

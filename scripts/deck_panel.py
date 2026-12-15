@@ -69,6 +69,27 @@ panel["lfs"] = {
     "beWageOnly": {k: [lf["break_even_by_field"][k]["ages_wage_only"][f"등록금{t}_할인0%"] for t in (nat, pri)] for k in ("경영·행정·법", "사회과학", "인문")},
     "empGap": {k: lf["employment_gap_adj_no_religion_weighted"][k]["pct"] for k in ("경영·행정·법", "사회과학", "인문")},
 }
+# 본전 계산기(calc.js)가 쓰는 입력. lfs_analysis.py의 본전 나이 계산과 같은 재료다.
+#   annual: 노동패널 학사의 나이대별 연소득(만 원, 2024년 물가) / prem: 나이대별 석사 임금 차이(%, 종교인 제외·가중)
+#   emp: 나이대별 석사 취업률 차이(%p)와 학사 취업률 / gap: 졸업 후 10년 동안 덜 번 돈(만 원, 청년패널)
+BANDS = ["25-29", "30-34", "35-39", "40-44", "45-49", "50-54", "55-59"]
+eb = lf["employment_by_age_no_religion_weighted"]
+panel["calc"] = {
+    "annual": {b: kl["ba_profile_2024"][b]["연소득"] for b in BANDS + ["60-64"]},
+    "prem": {f: {b: age_w[f][b]["pct"] for b in BANDS} for f in ("경영·행정·법", "사회과학", "인문")},
+    "emp": {f: {b: {"pct": eb[f][b]["pct"], "ba": eb[f][b]["ba_rate"]} for b in BANDS} for f in ("경영·행정·법", "사회과학", "인문")},
+    "gap": {f: lf["break_even_by_field"][f]["gap10_manwon"] for f in ("경영·행정·법", "사회과학", "인문")},
+}
+# 예술(디자인 포함): lfs_arts.py가 같은 방식으로 따로 계산. 예술은 졸업 후 10년 덜 번 돈·학사 소득 자료가 없다.
+# 덜 번 돈은 문과에서 가장 작은 값(사회계열)을, 학사 소득은 문과 값(예술 학사보다 높아 석사에 유리)을 대신 쓴다 = 석사에 유리한 쪽.
+ART = "예술·디자인"
+ar = json.loads((src / "lfs_arts.json").read_text())
+panel["calc"]["prem"][ART] = {b: ar["premium_by_age_no_religion_weighted"][b]["pct"] for b in BANDS}
+panel["calc"]["emp"][ART] = {b: {"pct": ar["employment_by_age_no_religion_weighted"][b]["pct"], "ba": ar["employment_by_age_no_religion_weighted"][b]["ba_rate"]} for b in BANDS}
+panel["calc"]["gap"][ART] = lf["break_even_by_field"]["사회과학"]["gap10_manwon"]
+panel["calc"]["substitute"] = [ART]
+panel["calc"]["tiers"] = {"default": [["national", "국립", nat], ["private", "사립", pri]], ART: [["national", "국립", ar["tuition_pnu_arts_2y"]]]}
+panel["lfsArts"] = {"nMA": ar["obs"]["석사"], "nBA": ar["obs"]["학사"], "pct": ar["premium_weighted_no_religion"]["pct"], "ci": ar["premium_weighted_no_religion"]["ci"]}
 text = target.read_text()
 new, n = re.subn(r"^    panel: .*$", "    panel: " + json.dumps(panel, ensure_ascii=False) + ",", text, flags=re.M)
 assert n == 1, "panel line not found"
