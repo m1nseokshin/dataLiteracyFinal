@@ -1,0 +1,98 @@
+.sys.story {
+  --blue: #285bdc;
+  --orange: #e44d22;
+  background: #fbfaf7;
+  color: #141517;
+  padding-block: calc(3.85 * var(--u)) calc(3 * var(--u));
+  user-select: none;
+}
+.story .s-foot { border-color: #d8d7d2; position: relative; }
+.story-main { flex: 1; display: flex; flex-direction: column; justify-content: center; position: relative; align-items: start; }
+.book {
+  position: absolute; width: calc(58 * var(--u)); aspect-ratio: 11.8/9.8; right: -4%; top: 50%;
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
+  transform: translateY(-51%); touch-action: none; cursor: grab;
+}
+.book img { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.story-title .book, .story-outro .book { cursor: pointer; }
+.book:active { cursor: grabbing; }
+.story-copy { position: relative; animation: sfade .45s both; }
+.story-lead { font-size: calc(1.55 * var(--u)); letter-spacing: -.025em; font-weight: 600; color: #53565d; margin: 0 0 calc(1.4 * var(--u)); }
+.story h1 { font-size: calc(8.2 * var(--u)); font-weight: 700; letter-spacing: -.062em; line-height: 1.13; margin: 0; }
+.story button { background: none; color: inherit; border: 0; padding: 0; font: inherit; letter-spacing: inherit; cursor: pointer; text-align: left; }
+.story button:focus-visible { outline: 3px solid var(--blue); outline-offset: 5px; }
+.story h1 button { display: block; transition: color .22s; }
+.story h1 button[aria-pressed="true"], .story h1 button:hover, .story h1 button:focus-visible { color: var(--path); }
+.story h1 button:first-child { --path: var(--blue); }
+.story h1 button:last-child { --path: var(--orange); }
+.story h1 em { font: italic 500 .66em/1 Georgia, serif; color: inherit; letter-spacing: -.055em; margin-right: .26em; }
+.story-hint {
+  display: flex; align-items: center; gap: calc(.65 * var(--u)); font-weight: 500; color: #61656b;
+  font-size: calc(1.23 * var(--u)); line-height: 1.5; letter-spacing: -.015em; margin: calc(3.5 * var(--u)) 0 0;
+}
+.story-hint svg { width: 1.3em; height: 1.3em; }
+.story-agenda h1 { font-size: calc(5.55 * var(--u)); letter-spacing: -.055em; margin: 0 0 calc(2.1 * var(--u)); }
+.story ol { margin: 0; padding: 0; list-style: none; width: calc(36 * var(--u)); }
+.story li { border-top: 1px solid #d8d7d2; animation: sfade .46s calc(.07s * var(--i)) both; }
+.story li button { width: 100%; display: grid; grid-template-columns: calc(3 * var(--u)) 1fr auto; padding: calc(1 * var(--u)) 0; align-items: baseline; }
+.story li small { color: #777; font-size: calc(1.1 * var(--u)); font-weight: 600; }
+.story li strong { font-size: calc(2.65 * var(--u)); line-height: 1.1; letter-spacing: -.035em; }
+.story li span { grid-column: 2; font-size: calc(1.25 * var(--u)); font-weight: 500; letter-spacing: -.018em; color: #54575e; padding-top: calc(.24 * var(--u)); }
+.story li svg { width: calc(1.7 * var(--u)); align-self: center; color: #909195; transition: transform .25s; }
+.story li button:is(.preview,:focus-visible) :is(strong,small,svg) { color: var(--blue); }
+.story li button:is(.preview,:focus-visible) svg { transform: translateX(15%); }
+.story-outro h1 { font-size: calc(7.1 * var(--u)); }
+.story-outro .book { width: calc(54 * var(--u)); }
+.story-outro .book:focus-visible { outline: 3px solid var(--blue); outline-offset: -5vw; }
+.story-outro .story-hint button { border-bottom: 1px solid currentColor; }
+.story-outro .story-hint button:hover { color:var(--blue); }
+@media (max-aspect-ratio: 6/5) {
+  .story-main { justify-content: center; gap: 2vh; padding-bottom: 3vh; }
+  .story .book { position: relative; align-self: center; right: auto; top: auto; transform: none; width: min(98vw,58vh); flex-shrink: 0; }
+  .story h1 { font-size: min(11.8vw,8vh); }
+  .story h1 button { display: inline-block; margin-right: .22em; }
+  .story-lead, .story-hint, .story li span, .story .s-foot { font-size: min(3.2vw,2vh); }
+  .story li small { font-size: min(3vw,1.8vh); }
+  .story-agenda .book { width: min(90vw,44vh); }
+  .story-agenda h1 { font-size: min(8vw,5vh); }
+  .story ol { width: 87.5vw; }
+  .story li button { grid-template-columns: 6vw 1fr auto; padding-block: .88vh; }
+  .story .story-copy { width: 100%; }
+  .story li strong { font-size: min(5vw,3.2vh); }
+  .story li svg { width: 3.6vw; }
+}
+@media (max-aspect-ratio: 2/3) {
+  .story-title .story-copy, .story-outro .story-copy { text-align: center; }
+  .story-title h1 { font-size: min(18vw,10vh); }
+  .story-title h1 button { display: block; margin: 0 auto; }
+  .story-lead { margin-bottom: 2vh; font-size: 4vw; }
+  .story-hint { justify-content: center; margin-top: 3vh; font-size: 3.5vw; }
+  .story li strong { font-size: 5.9vw; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .story *, .story .s-foot, .story li, .story h1 button, .story li svg { animation: none; transition: none; }
+}
+
+/* 첫 화면과 펼쳐진 장면은 같은 캔버스를 사용한다. */
+.story > canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+.story:has(> canvas:not([hidden])) .book img { display:none; }
+.flat:has(> canvas:not([hidden])) .plain-title { opacity:0; pointer-events:none; }
+.story:has(> canvas:not([hidden])) .s-foot { border-color: #25375038; }
+.story:has(> canvas:not([hidden])) :is(.s-foot span,.story-hint,.story-lead,li small,li span) { color:#303846; }
+.story:has(> canvas:not([hidden])) li { border-color:#35476242; }
+.story-title :is(.story-copy,.s-foot) {
+  animation:none; transition:opacity .54s,transform .78s cubic-bezier(.18,.77,.23,1);
+}
+.story-title:is(.unfolding:has(> canvas:not([hidden])),.flat) :is(.story-copy,.s-foot) {
+  opacity:0; transform:translateY(1.4em); transition-duration:.22s;
+}
+.story-title:is(.unfolding:has(> canvas:not([hidden])),.flat) .story-main { pointer-events:none; }
+.flat .book { visibility:hidden; }
+.plain-title { position:absolute; inset:0; display:none; text-align:center; background:white; border-bottom:1vh solid #3865bd; }
+.flat .plain-title { display:flex; flex-direction:column; align-items:center; justify-content:center; }
+.story .plain-title h1 { font-size:calc(6.25 * var(--u)); letter-spacing:0; font-weight:650; }
+.plain-title p { margin:calc(2.3 * var(--u)) 0 0; font-size:calc(2.18 * var(--u)); color:#63666f; }
+.plain-title small { position:absolute; bottom:5%; font-size:calc(1.4 * var(--u)); color:#676b75; }
+@media (prefers-reduced-motion: reduce) {
+  .story-title :is(.story-copy,.s-foot) { transition:none; }
+}

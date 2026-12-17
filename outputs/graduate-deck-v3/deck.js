@@ -98,8 +98,132 @@
     d.innerHTML = `<b>장면 영상 준비 중 · ${esc(sc.video)}</b>`;
     return d;
   }
-  // 제목·목차 페이지: 사용자 장표 디자인 시스템(figma-slide-system) 규칙을 따른다.
-  // 무채색, 굵기는 Bold까지, 박스 없는 열린 레이아웃, 위 섹션 라벨(영문 Bold + 한글 회색), 항목 사이 1px 선.
+  // 표지, 목차, 인사말은 같은 팝업북을 공유한다. 자료 소개는 기존 서식을 유지한다.
+  function storyPage(sc) {
+    const el = document.createElement("div"), m = sc.meta;
+    const agenda = sc.id === "agenda", end = sc.id === "outro";
+    el.className = "sys story story-" + sc.id;
+    const pointer = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M5 4l15 7-6 2 4 6-3 2-4-6-4 5z"/></svg>';
+    const arrow = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M2 12h19m-8-8 8 8-8 8"/></svg>';
+    const hint = "제목이나 건물을 눌러 길을 선택해 보세요";
+    const copy = agenda
+      ? `<h1>${esc(m.heading)}</h1><ol>${sc.agenda.map(([en,kr],i)=>`<li style="--i:${i}"><button type="button"><small>${pad(i+1)}</small><strong>${esc(en)}</strong>${arrow}<span>${esc(kr)}</span></button></li>`).join("")}</ol>`
+      : `<p class="story-lead">${esc(m.subtitle)}</p>` + (end
+        ? `<h1>${esc(m.title[0])}</h1><div class="story-hint"><button type="button">목차로 돌아가기</button></div>`
+        : `<h1><button type="button" aria-pressed="false">${esc(m.title[0])}</button><button type="button" aria-pressed="false"><em>vs</em>${esc(m.title[1].replace(/^vs /,""))}</button></h1><p class="story-hint">${pointer}<span aria-live="polite">${hint}</span></p>`);
+    el.innerHTML = `<div class="story-main">
+      <div class="book" aria-hidden="true"><img src="media/book-${end?4:0}.webp" alt=""></div>
+      <div class="story-copy">${copy}</div></div>
+      <footer class="s-foot"><span>${esc(m.author)}</span><span>${esc(m.course)}</span></footer>`;
+    const book = el.querySelector(".book"), buttons = [...el.querySelectorAll("button")];
+    const view = window.PopupBook?.mount(book,end?4:0);
+    if (sc.id === "title") {
+      const plain=document.createElement("div");
+      plain.className="plain-title";
+      plain.innerHTML=`<h1>${esc(m.title.join(" "))}</h1><p>${esc(m.subtitle)}</p><small>${esc(m.course)}　·　${esc(m.author)}</small>`;
+      el.append(plain);
+      const intro = window.TitleIntro?.mount(plain);
+      let first=true;
+      el._reveal=(open,instant)=>{
+        instant ||= first;
+        first=false;
+        el.classList.toggle("flat",!open);
+        if (!open) setTimeout(() => intro?.play(), instant ? 250 : 120);
+        el.querySelector(".story-main").inert=!open;
+        if (!open && choice) choose(choice);
+        view?.reveal(open,instant);
+        if(open && !instant) sound.play("portal");
+      };
+    }
+    if (end && view && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+      book.removeAttribute("aria-hidden");
+      book.tabIndex = 0;
+      book.setAttribute("role","button");
+      book.setAttribute("aria-label","학사모 던지기");
+      book.title = "학사모 던지기";
+      book.onkeydown = e => {
+        if (e.key !== "Enter" && e.key !== " ") return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (!e.repeat) view.toss();
+      };
+      book.onclick = e => { if (e.detail === 0) view.toss(); };
+    }
+    let choice = 0;
+    function choose(dir) {
+      choice = dir === choice ? 0 : dir;
+      buttons.forEach((b,i)=>b.setAttribute("aria-pressed",choice===(i?1:-1)));
+      el.querySelector(".story-hint span").textContent = !choice ? hint : choice < 0
+        ? "바로 일하면 2년 동안 얼마나 벌 수 있을까요?" : "석사 과정에 쓴 비용은 언제 되찾을 수 있을까요?";
+      view?.choose(choice);
+    }
+    function navigate(i) {
+      sound.init();
+      auto = false;
+      stage.focus();
+      go(i);
+    }
+    let previewIndex = 0, previewTimer;
+    function preview(i) {
+      if (buttons[i].classList.contains("preview")) return;
+      if (previewIndex !== i) view?.chapter(i);
+      previewIndex = i;
+      buttons.forEach((b,j) => b.classList.toggle("preview",i===j));
+      book.querySelector("img").src = `media/book-${i}.webp`;
+    }
+    if (agenda) {
+      // 리모컨만 쓸 때도 대본의 목차 시간에 맞춰 한 번씩 보여 준다.
+      preview(0);
+      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
+        previewTimer = setInterval(() => {
+          if (previewIndex === buttons.length-1 || !el.isConnected) return clearInterval(previewTimer);
+          preview(previewIndex+1);
+        }, TALK[sc.id]*1000/buttons.length);
+        el._stopPreview = () => clearInterval(previewTimer);
+      }
+    }
+    buttons.forEach((b,i)=>{
+      if (agenda) {
+        b.onpointermove = b.onfocus = () => { clearInterval(previewTimer); preview(i); };
+        b.onclick = () => navigate(scenes.findIndex(s=>s.ch===i+1 && !s.backup));
+      } else if (end) b.onclick = () => navigate(scenes.findIndex(s=>s.id==="agenda"));
+      else b.onclick = () => { choose(i?1:-1); if (!b.matches(":focus-visible")) stage.focus(); };
+    });
+    // 책 위에서는 드래그로 회전하고 바깥에서는 쓸어 넘긴다.
+    let drag = null, rotation = 0;
+    book.onpointerdown = e => {
+      if (e.button || !e.isPrimary) return;
+      clearInterval(previewTimer);
+      drag = {x:e.clientX, y:e.clientY, rotation};
+      book.setPointerCapture(e.pointerId);
+    };
+    book.onpointermove = e => {
+      const r = book.getBoundingClientRect();
+      if (drag) {
+        rotation = Math.max(-.57,Math.min(.57,drag.rotation + 2*(e.clientX-drag.x)/r.width));
+        view?.turn(rotation, Math.max(-.18,Math.min(.22,(e.clientY-drag.y)/r.height)));
+      } else if(e.pointerType==="mouse") view?.turn(rotation+((e.clientX-r.left)/r.width-.5)*.26,((e.clientY-r.top)/r.height-.5)*.15);
+    };
+    book.onpointerleave = () => { if(!drag) view?.turn(rotation,0); };
+    book.onpointercancel = () => {drag=null; view?.turn(rotation,0);};
+    book.onpointerup = e => {
+      if (!drag || !e.isPrimary) return;
+      const tap = Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<9;
+      drag=null;
+      view?.turn(rotation,0);
+      if (!tap) return;
+      const r = book.getBoundingClientRect();
+      if (end) view?.toss();
+      else if (!agenda) {
+        const x=(e.clientX-r.left)/r.width, y=(e.clientY-r.top)/r.height;
+        if (y<.1 || y>.85) return advance();
+        choose(view?.pathAt(x,y) ?? (x<.5?-1:1));
+      }
+      else advance();
+    };
+    return el;
+  }
+
   function sysPage(sc) {
     const d = document.createElement("div");
     const M = sc.meta || {};
@@ -128,13 +252,104 @@
     d.innerHTML = `<header class="s-meta"><b>${esc(M.labelEn || "")}</b><span>${esc(M.labelKr || "")}</span></header>
       <h1 class="c-head">${esc(M.heading || "")}</h1><div class="c-body"></div>
       <p class="c-note">${esc(M.note || "")}</p>
-      <footer class="s-foot"><span>${esc(M.author || "")}</span><span>${esc(M.url || M.course || "")}</span></footer>`;
+      <footer class="s-foot"><span>${esc(M.author || "")}</span><span>${esc(M.url || M.course || "")}</span></footer>
+      <div class="dm-cur" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3l14 8-6 1.8 3.6 6-2.6 1.6-3.6-6L6 18z"/></svg></div>`;
     const body = d.querySelector(".c-body");
-    d._calc = window.BreakevenCalc.mount(body, content.panel, (sc.beats[0] || {}).calc);
+    // 처음엔 다른 전공이 선택돼 있다가, 시연 커서가 눌러서 바꾼다
+    d._calc = window.BreakevenCalc.mount(body, content.panel, {field: "사회과학", tier: "national"});
     for (const t of ["pointerdown", "pointerup"]) body.addEventListener(t, (e) => e.stopPropagation()); // 눌러 볼 때 다음 장으로 넘어가지 않게
     return d;
   }
+  // 서비스 설명 장표: 단계 세 개가 하나씩 나온다(비트의 show = 보이는 단계 수)
+  function servicePage(sc) {
+    const d = document.createElement("div"), M = sc.meta || {}, dm = M.demo, P = content.panel, BC = window.BreakevenCalc;
+    d.className = "sys s-service";
+    // 시연에 쓰는 숫자는 실제 계산기와 같은 모델에서 가져온다(전공·등록금 기준)
+    const tier = (P.calc.tiers[dm.field] || P.calc.tiers.default).find(([k]) => k === dm.tier);
+    const r = BC.compute(P.calc, {field: dm.field, tuition: tier[2]});
+    const verdict = r.age ? `B 대학원은 <mark>${r.age}세</mark>에 본전` : `B 대학원은 <mark>60세에도</mark> 본전 전`;
+    d.innerHTML = `<header class="s-meta"><b>${esc(M.labelEn || "")}</b><span>${esc(M.labelKr || "")}</span></header>
+      <h1 class="c-head">${esc(M.heading || "")}</h1><p class="v-lead">${esc(M.lead || "")}</p>
+      <div class="dm" aria-hidden="true">
+        <div class="dm-bar"><i></i><i></i><i></i><span>${esc(M.labelKr || "")}</span></div>
+        <div class="dm-body">
+          <div class="dm-in">
+            <div class="dm-f" data-k="major"><label>내 학부</label><div class="dm-box"><span></span><u></u></div><em>${esc(dm.field)} 계열로 인식</em></div>
+            <div class="dm-f" data-k="school"><label>가려는 대학원</label><div class="dm-box"><span></span><u></u></div><em>${esc(tier[1])} · 등록금 2년 약 ${won(tier[2])}만 원</em></div>
+            <div class="dm-f" data-k="job"><label>지원할 직무</label><div class="dm-box"><span></span><u></u></div><em>직무별 임금 차이는 확장 예정</em></div>
+            <button class="dm-go" type="button" tabindex="-1">두 길 비교하기</button>
+          </div>
+          <div class="dm-out">
+            <p class="dm-empty">조건을 넣으면 두 길의 비교가 여기에 나옵니다</p>
+            <div class="dm-res">
+              <div class="dm-ab"><span class="a">A 바로 취업</span><b>vs</b><span class="b">B 대학원 진학</span></div>
+              <p class="v-cap">A를 0으로 두고 본 B의 누적 순이익(만 원)</p>
+              <div class="dm-chart">${BC.chart(r)}</div>
+              <p class="dm-verdict"><b>${verdict}</b><span>${r.age ? "그 전까지는 A 바로 취업이 이득입니다" : "계속 A 바로 취업이 이득입니다"}</span></p>
+            </div>
+          </div>
+        </div>
+        <div class="dm-cur"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3l14 8-6 1.8 3.6 6-2.6 1.6-3.6-6L6 18z"/></svg></div>
+      </div>
+      <p class="dm-note">시연 화면(제안) · 계산은 현재 버전(전공·등록금 기준)이며, 직무 입력은 다음 단계입니다</p>
+      <footer class="s-foot"><span>${esc(M.author || "")}</span><span>${esc(M.url || M.course || "")}</span></footer>`;
+    d._demo = makeDemo(d, dm);
+    return d;
+  }
+  // 커서가 입력칸을 차례로 누르고 글자를 치다가 '비교하기'를 누르면 결과가 나오는 자동 시연
+  function makeDemo(root, dm) {
+    const q = (s) => root.querySelector(s), win = q(".dm"), cur = q(".dm-cur"), go = q(".dm-go");
+    const keys = ["major", "school", "job"], field = (k) => q(`.dm-f[data-k=${k}]`);
+    let timers = [];
+    const clear = () => { timers.forEach(clearTimeout); timers = []; };
+    const at = (ms, fn) => timers.push(setTimeout(() => { if (root.isConnected) fn(); }, ms));
+    const to = (el, dx = .5, dy = .55, ms = 650) => {
+      const w = win.getBoundingClientRect(), b = el.getBoundingClientRect(), s = w.width / win.offsetWidth || 1;
+      cur.style.transitionDuration = ms + "ms";
+      cur.style.transform = `translate(${(b.left - w.left + b.width * dx) / s}px, ${(b.top - w.top + b.height * dy) / s}px)`;
+    };
+    const tap = () => { cur.classList.remove("tap"); void cur.offsetWidth; cur.classList.add("tap"); };
+    const fill = (k) => { const f = field(k); f.querySelector("span").textContent = dm[k]; f.classList.remove("focus"); f.classList.add("done"); };
+    const empty = () => { keys.forEach((k) => { const f = field(k); f.querySelector("span").textContent = ""; f.classList.remove("focus", "done"); }); };
+    const type = (k, ms) => {
+      const f = field(k), box = f.querySelector(".dm-box"), s = f.querySelector("span"), text = dm[k];
+      at(ms, () => { to(box, .3, .5); });
+      at(ms + 720, () => { tap(); f.classList.add("focus"); });
+      [...text].forEach((_, i) => at(ms + 950 + i * 85, () => { s.textContent = text.slice(0, i + 1); }));
+      const end = ms + 950 + text.length * 85 + 250;
+      at(end, () => { f.classList.remove("focus"); f.classList.add("done"); });
+      return end + 150;
+    };
+    const showResult = () => { win.classList.add("has-res"); const c = q(".dm-chart"); c.classList.remove("flash"); void c.offsetWidth; c.classList.add("flash"); };
+    const hideCursor = () => { cur.style.opacity = 0; };
+    const parkCursor = () => { cur.style.transitionDuration = "0ms"; cur.style.opacity = 0; cur.style.transform = `translate(${win.offsetWidth * .86}px, ${win.offsetHeight * .86}px)`; };
+    return {
+      set(beat, instant) {
+        clear();
+        const filled = keys.every((k) => field(k).classList.contains("done"));
+        if (beat === 0) {
+          win.classList.remove("has-res", "busy"); go.classList.remove("press");
+          if (instant) { keys.forEach(fill); hideCursor(); return; }
+          empty(); parkCursor();
+          at(80, () => { cur.style.opacity = 1; });
+          let t = 250;
+          keys.forEach((k) => { t = type(k, t); });
+          at(t, () => to(go, .5, .5, 700));
+        } else {
+          if (instant) { keys.forEach(fill); hideCursor(); showResult(); win.classList.add("has-res"); return; }
+          if (!filled) { keys.forEach(fill); parkCursor(); }
+          cur.style.opacity = 1;
+          at(0, () => to(go, .5, .5, 600));
+          at(750, () => { tap(); go.classList.add("press"); });
+          at(900, () => { go.classList.remove("press"); showResult(); });
+          at(1700, () => { cur.style.opacity = 0; });
+        }
+      },
+    };
+  }
   function template(kind, sc) {
+    if (["title","agenda","outro"].includes(sc.id)) return storyPage(sc);
+    if (kind === "service") return servicePage(sc);
     if (kind === "calc") return calcPage(sc);
     if (kind === "title" || kind === "agenda" || kind === "thanks") return sysPage(sc);
     const d = document.createElement("div");
@@ -193,14 +408,19 @@
   let running = [];
   function swap(sc, kind) {
     running.forEach((a) => a.finish()); running = [];
+    front.firstElementChild?._stopPreview?.();
+    window.PopupBook?.stop();
     const el = background(sc);
     backL.replaceChildren(el);
     backL.style.background = sc.fit ? sc.fit.bg : "#000";
     if (el.tagName === "VIDEO") { el.currentTime = 0; el.play().catch(() => {}); }
     const inL = backL, outL = front;
+    inL.inert = false; outL.inert = true;
     inL.style.zIndex = 2; outL.style.zIndex = 1;
     front = inL; backL = outL;
-    const t = TRANS[kind] || TRANS.fade;
+    const still = (el.matches(".story") || outL.querySelector(".story")) && matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const sameBook = el.matches(".story") && outL.querySelector(".story");
+    const t = still || sameBook ? TRANS.none : TRANS[kind] || TRANS.fade;
     sound.play(kind === "back" ? "back" : kind);
     const opts = {duration: t.dur, easing: t.easing || ease, fill: "none"};
     if (t.inK) running.push(inL.animate(t.inK, opts));
@@ -216,8 +436,48 @@
   function lineHTML(line) {
     return esc(line).replace(/\[\[(.+?)\]\]/g, (_, w) => `<span class="sel">${w}</span>`);
   }
+  const won = (n) => Math.round(n).toLocaleString("ko-KR");
   const VIZ = {
     myth: () => `<div class="stat"><span><small>학사</small>314.6만 원</span><span class="arrow">→</span><span><small>석사</small>496.2만 원</span></div>`,
+    // 앞 값 → 뒤 값 두 숫자 (myth와 같은 모양). 비트에 from: [이름, 값], to: [이름, 값]
+    stat: (sc, bt) => `<div class="stat"><span><small>${esc(bt.from[0])}</small>${esc(bt.from[1])}</span><span class="arrow">→</span><span><small>${esc(bt.to[0])}</small>${esc(bt.to[1])}</span></div>`,
+    // n명 중 hi명만 색을 칠한 점 그림. 비트에 dots: [n, hi, 아래 글]
+    dots: (sc, bt) => {
+      const [n, hi, cap] = bt.dots, step = 62;
+      return `<svg viewBox="0 0 ${n * step} 120" style="width:calc(var(--u)*${Math.min(44, n * 3.4)})">
+        ${Array.from({length: n}, (_, i) => `<circle class="pop" style="--i:${i}" cx="${i * step + 28}" cy="36" r="26" fill="${i < hi ? "#ff8a5b" : "currentColor"}" fill-opacity="${i < hi ? 1 : .32}"/>`).join("")}
+        <text x="0" y="108" font-size="30" font-weight="700" fill="currentColor" fill-opacity=".9">${esc(cap)}</text></svg>`;
+    },
+    // 두 집단을 짝지어 비교하는 가로 막대. 비트에 rows: [[이름, A값, B값]], legend: [A이름, B이름], unit, max
+    pairs: (sc, bt) => {
+      const rows = bt.rows, [la, lb] = bt.legend, unit = bt.unit || "%", max = bt.max || Math.max(...rows.flat().filter((v) => typeof v === "number"));
+      const x0 = 270, W = 440, f = (v) => Math.max(3, v / max * W), rh = bt.chartTitle ? 82 : 92, top = bt.chartTitle ? 84 : 44;
+      const num = (v) => (Number.isInteger(v) ? v : v.toFixed(1)) + unit;
+      const body = rows.map(([lab, a, b], i) => {
+        const y = top + i * rh;
+        return `<text x="0" y="${y + 30}" font-size="26" fill="currentColor">${esc(lab)}</text>
+          <rect class="grow" x="${x0}" y="${y}" width="${f(a)}" height="26" fill="currentColor" fill-opacity=".55"/><text x="${x0 + f(a) + 12}" y="${y + 21}" font-size="25" font-weight="700" fill="currentColor" fill-opacity=".85">${num(a)}</text>
+          <rect class="grow" style="transition-delay:1.1s" x="${x0}" y="${y + 34}" width="${f(b)}" height="26" fill="#ff8a5b"/><text x="${x0 + f(b) + 12}" y="${y + 55}" font-size="25" font-weight="700" fill="#ff8a5b">${num(b)}</text>`;
+      }).join("");
+      return `<svg viewBox="0 0 800 ${top + rows.length * rh}" style="width:calc(var(--u)*42)">
+        ${bt.chartTitle ? `<text x="0" y="24" font-size="27" font-weight="700" fill="currentColor">${esc(bt.chartTitle)}</text>` : ""}
+        <rect x="${x0}" y="${bt.chartTitle ? 50 : 6}" width="22" height="14" fill="currentColor" fill-opacity=".55"/><text x="${x0 + 32}" y="${bt.chartTitle ? 64 : 20}" font-size="21" fill="currentColor" fill-opacity=".8">${esc(la)}</text>
+        <rect x="${x0 + 190}" y="${bt.chartTitle ? 50 : 6}" width="22" height="14" fill="#ff8a5b"/><text x="${x0 + 222}" y="${bt.chartTitle ? 64 : 20}" font-size="21" fill="#ff8a5b">${esc(lb)}</text>
+        <line x1="${x0}" x2="${x0}" y1="${top - 8}" y2="${top + rows.length * rh - 22}" stroke="currentColor" stroke-opacity=".5"/>${body}</svg>`;
+    },
+    // 졸업 후 연차별로 쌓이는 덜 번 돈(청년패널). panel.gap.cum
+    cum: () => {
+      const C = content.panel.gap.cum, mx = Math.ceil(Math.max(...C) / 1000) * 1000, x = (i) => 60 + i / (C.length - 1) * 640, y = (v) => 215 - v / mx * 190;
+      const pts = [[0, 0], ...C.map((v, i) => [i + 1, v])].map(([yr, v]) => `${(60 + yr / C.length * 640).toFixed(1)},${y(v).toFixed(1)}`);
+      const last = C.at(-1), lx = 60 + 640;
+      return `<svg viewBox="0 0 820 270" style="width:calc(var(--u)*44)">
+        ${[0, 2000, 4000, 6000].filter((v) => v <= mx).map((v) => `<line x1="60" x2="700" y1="${y(v)}" y2="${y(v)}" stroke="currentColor" stroke-opacity="${v ? .16 : .5}" ${v ? 'stroke-dasharray="3 6"' : ""}/><text x="50" y="${y(v) + 5}" font-size="15" text-anchor="end" fill="currentColor" fill-opacity=".65">${v ? won(v) : 0}</text>`).join("")}
+        <polyline class="draw" points="${pts.join(" ")}" fill="none" stroke="#ff8a5b" stroke-width="4" stroke-linejoin="round"/>
+        <circle cx="${lx}" cy="${y(last)}" r="8" fill="#ff8a5b"/>
+        <text x="${lx + 14}" y="${y(last) + 6}" font-size="27" font-weight="700" fill="#ff8a5b">${won(last)}만 원</text>
+        ${[1, 5, 10].map((yr) => `<text x="${60 + yr / C.length * 640}" y="248" font-size="16" text-anchor="middle" fill="currentColor" fill-opacity=".7">${yr}년 차</text>`).join("")}
+        <text x="60" y="14" font-size="16" fill="currentColor" fill-opacity=".65">누적으로 덜 번 돈(만 원)</text></svg>`;
+    },
     wage: () => {
       const P = content.panel.wage, x = (v) => 40 + (v + 20) / 85 * 800;
       const pc = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v) + "%";
@@ -253,7 +513,7 @@
         <rect class="${grow ? "grow" : ""}" x="${Math.min(x(0), x(r.pct))}" y="${yy - 13}" width="${Math.max(3, Math.abs(x(r.pct) - x(0)))}" height="26" fill="${col}" fill-opacity=".9"/>
         <text x="${r.pct >= 0 ? x(r.pct) + 12 : x(r.pct) - 12}" y="${yy + 10}" font-size="27" font-weight="700" text-anchor="${r.pct >= 0 ? "start" : "end"}" fill="${col}">${pc(r.pct)}</text>`;
       const [b, s, h] = L.fields;
-      return `<svg viewBox="0 0 800 290" style="width:calc(var(--u)*44)">
+      return `<svg viewBox="0 0 800 290" style="width:calc(var(--u)*${rv ? 36 : 44})">
         <line x1="${x(0)}" x2="${x(0)}" y1="14" y2="284" stroke="currentColor" stroke-opacity=".5" stroke-dasharray="4 6"/>
         ${row("경영·행정·법", b, 40, "#ffffff", "", !rv)}${row("사회과학", s, 104, "#ffffff", "", !rv)}${row("인문", L.humAll, 168, "#ff8a5b", rv ? "종교인 포함" : "", !rv)}${rv ? row("인문", h, 240, "#ff8a5b", "종교인 제외") : ""}</svg>`;
     },
@@ -346,12 +606,34 @@
     step();
   }
   function templateBeat(sc, beat, instant) {
+    if (sc.id === "title") {
+      front.firstElementChild._reveal(beat>0,instant);
+      return;
+    }
+    if (sc.template === "service") {
+      const demo = front.querySelector(".s-service")?._demo;
+      if (demo) { if (beat === 0 && !instant) setTimeout(() => demo.set(0, false), 800); else demo.set(beat, instant); }
+      return;
+    }
     if (sc.template === "calc") {
       const c = front.querySelector(".s-calc")?._calc, b = sc.beats[beat] || {};
       if (!c || !b.calc) return;
-      if (beat > 0) c.set(b.calc);
-      else if (!instant) textTimers.push(setTimeout(() => c.set(b.calc), 700)); // 장면이 들어오는 동안 기다렸다가 그래프를 그린다
-      else c.set(b.calc);
+      const page = front.querySelector(".s-calc"), cur = page.querySelector(".dm-cur"), later = (ms, fn) => textTimers.push(setTimeout(fn, ms));
+      const press = (btn, ms) => { // 커서가 버튼으로 가서 누른다
+        const w = page.getBoundingClientRect(), r = btn.getBoundingClientRect(), s = w.width / page.offsetWidth || 1;
+        cur.style.transitionDuration = ms + "ms"; cur.style.opacity = 1;
+        cur.style.transform = `translate(${(r.left - w.left + r.width * .3) / s}px, ${(r.top - w.top + r.height * .55) / s}px)`;
+      };
+      const tap = () => { cur.classList.remove("tap"); void cur.offsetWidth; cur.classList.add("tap"); };
+      if (instant || c.state.field === b.calc.field) { cur.style.opacity = 0; c.set(b.calc); return; }
+      const btn = page.querySelector(`.c-seg[data-k="field"] button[data-v="${b.calc.field}"]`);
+      if (!btn) { c.set(b.calc); return; }
+      const t0 = beat === 0 ? 900 : 100; // 첫 화면은 장면이 들어오는 동안 기다린다
+      later(t0 - 80, () => { cur.style.transitionDuration = "0ms"; if (beat === 0) cur.style.transform = `translate(${page.offsetWidth * .5}px, ${page.offsetHeight * .75}px)`; });
+      later(t0, () => press(btn, 800));
+      later(t0 + 850, tap);
+      later(t0 + 950, () => c.set(b.calc));
+      later(t0 + 1900, () => { cur.style.opacity = 0; });
       return;
     }
     const tpl = front.querySelector(".tpl");
@@ -443,7 +725,7 @@
 
   // ---------- 입력 ----------
   let down = null;
-  stage.addEventListener("pointerdown", (e) => { down = {x: e.clientX, y: e.clientY, t: performance.now()}; });
+  stage.addEventListener("pointerdown", (e) => { down = e.target.closest(".story button, .book") ? null : {x: e.clientX, y: e.clientY, t: performance.now()}; });
   stage.addEventListener("pointerup", (e) => {
     if (!down) return;
     const dx = e.clientX - down.x, dy = e.clientY - down.y, dt = performance.now() - down.t; down = null;
@@ -504,6 +786,7 @@
     if (e.altKey || e.ctrlKey || e.metaKey) return;
     const k = e.key;
     if (!overview.hidden && k !== "Escape" && k.toLowerCase() !== "o") return;
+    if ((k === " " || k === "Enter") && e.target.closest?.(".story button")) return;
     if (["ArrowRight", "PageDown", " ", "Enter", "ArrowDown"].includes(k)) { e.preventDefault(); if (!e.repeat) advance(); return; }
     if (["ArrowLeft", "PageUp", "Backspace", "ArrowUp"].includes(k)) { e.preventDefault(); if (!e.repeat) back(); return; }
     if (e.repeat) return;

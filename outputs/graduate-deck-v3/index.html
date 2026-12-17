@@ -110,7 +110,7 @@
     .blk.light .sub { color: rgba(255,255,255,.82); }
     .blk.dark .sub { color: rgba(20,20,24,.7); }
     .blk.on .sub { opacity: 1; transform: none; }
-    .blk.out { opacity: 0; transform: translateY(-14px); transition: opacity .35s, transform .35s; }
+    .blk.out { opacity: 0; transition: opacity .3s; } /* transform을 주면 안의 position:fixed 캡션이 블록 기준으로 튀어 오른다 */
 
     /* 강조 [[ ]]: 주황 형광펜이 글자 아래쪽에 왼쪽부터 그어진다 */
     .sel { position: relative; display: inline-block; }
@@ -131,6 +131,8 @@
     .stat .arrow { font-weight: 400; opacity: .55; }
     .draw { stroke-dasharray: var(--len); stroke-dashoffset: var(--len); transition: stroke-dashoffset 2.2s cubic-bezier(.4, 0, .2, 1) .7s; }
     .blk.on .draw { stroke-dashoffset: 0; }
+    .pop { opacity: 0; transform: scale(.4); transform-box: fill-box; transform-origin: center; transition: opacity .4s, transform .5s cubic-bezier(.2, .8, .2, 1); transition-delay: calc(.8s + var(--i) * .07s); }
+    .blk.on .pop { opacity: 1; transform: none; }
     .grow { transform: scaleX(0); transform-box: fill-box; transform-origin: left; transition: transform 1.2s cubic-bezier(.4, 0, .2, 1) .8s; }
     .blk.on .grow { transform: none; }
     .grow-y { transform: scaleY(0); transform-box: fill-box; transform-origin: bottom; transition: transform 1s cubic-bezier(.4, 0, .2, 1) .8s; }
@@ -162,6 +164,12 @@
   <script defer src="content.js"></script>
   <script defer src="scenes.js"></script>
   <script defer src="calc.js"></script>
+  <link rel="stylesheet" href="book.css">
+  <link rel="stylesheet" href="intro.css">
+  <script defer src="vendor/three.min.js"></script>
+  <script defer src="horizon.js"></script>
+  <script defer src="book.js"></script>
+  <script defer src="intro.js"></script>
   <script defer src="deck.js"></script>
 </head>
 <body>

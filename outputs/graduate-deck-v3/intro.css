@@ -1,0 +1,22 @@
+/* 표지 인트로 (intro.js) */
+.plain-title { overflow: hidden; perspective: 1400px; --tx: 0px; --ty: 0px; --rx: 0deg; --ry: 0deg; }
+.plain-title h1, .plain-title p { transform: translate(var(--tx), var(--ty)) rotateX(var(--rx)) rotateY(var(--ry)); transition: transform .35s cubic-bezier(.2,.8,.2,1); will-change: transform, filter; }
+.plain-title.ti-pre h1, .plain-title.ti-pre p, .plain-title.ti-pre small { opacity: 0; }
+.plain-title.ti-run h1 { opacity: 1; transition: opacity .9s .1s, transform .35s cubic-bezier(.2,.8,.2,1); }
+.plain-title.ti-run p, .plain-title.ti-run small { opacity: 1; transition: opacity .8s 1.2s, transform .35s cubic-bezier(.2,.8,.2,1); }
+.ti-stage { position: absolute; inset: 0; pointer-events: none; }
+.ti-glow { position: absolute; left: 0; top: 0; width: 34vh; height: 34vh; margin: -17vh 0 0 -17vh; border-radius: 50%; opacity: 0; transition: opacity .4s; background: radial-gradient(closest-side, rgba(255,138,91,.22), rgba(56,101,189,.1) 55%, transparent); }
+.ti-rings { position: absolute; inset: 0; }
+.ti-ring { position: absolute; width: 18vh; height: 18vh; margin: -9vh 0 0 -9vh; border-radius: 50%; border: 2px solid rgba(56,101,189,.55); box-shadow: 0 0 0 6px rgba(255,138,91,.12), inset 0 0 0 5px rgba(56,101,189,.1); opacity: 0; transform: scale(.2); animation: ti-ring 1.7s cubic-bezier(.15,.7,.2,1) both; }
+@keyframes ti-ring { 0% { opacity: .85; transform: scale(.2); } 100% { opacity: 0; transform: scale(calc(5.5 * var(--s))); } }
+.ti-mark { position: absolute; left: 50%; top: calc(50% - 32vh); width: 15vh; height: 15vh; margin-left: -7.5vh; border-radius: 22%; background: #111318; box-shadow: 0 1.6vh 4vh rgba(30,40,80,.28); opacity: 0; transform: translateY(-3vh) scale(.6); display: flex; align-items: center; justify-content: center; gap: 1.4vh; }
+.ti-mark::before { content: ""; position: absolute; inset: -2px; border-radius: inherit; background: conic-gradient(from 210deg, #ff8a5b, #7b8cff, #8be0ff, #ff8a5b); -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); padding: 2px; -webkit-mask-composite: xor; mask-composite: exclude; opacity: .95; }
+.ti-mark i, .ti-mark b { width: 4.6vh; height: 4.6vh; border-radius: 50%; display: block; }
+.ti-mark i { background: #f4f5fa; }
+.ti-mark b { background: #ff8a5b; box-shadow: 0 0 2.4vh rgba(255,138,91,.55); }
+.plain-title.ti-mark-on .ti-mark, .plain-title.ti-done .ti-mark { opacity: 1; transform: none; transition: opacity .7s, transform .9s cubic-bezier(.2,1.2,.3,1); }
+.plain-title.ti-done .ti-mark { animation: ti-float 5s ease-in-out infinite; }
+@keyframes ti-float { 50% { transform: translateY(-.8vh); } }
+@media (prefers-reduced-motion: reduce) { .ti-ring, .ti-mark { animation: none !important; } }
+/* WebGL 책이 켜져 있어도 첫 화면(접힌 상태)은 이 인트로 층이 맡는다. 책이 펼쳐지면 .flat이 빠지며 자연스럽게 넘어간다. */
+.flat:has(> canvas:not([hidden])) .plain-title { opacity: 1; pointer-events: auto; z-index: 3; }

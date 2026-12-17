@@ -26,7 +26,7 @@ panel = {
     "wage": {"moe": 57.7, "pct": w["pct_effect"], "ci": w["ci95_pct"],
              "late": g["log_wage_t7_12"]["went_grad"]["pct_effect"], "lateCi": g["log_wage_t7_12"]["went_grad"]["ci95_pct"]},  # 석사를 마쳤을 7~12년 차만
     "time": {"nongrad": rate("대학원 미진학"), "grad": rate("대학원 진학")},
-    "gap": {"peak": g["cumulative_gap_manwon"]["10"]},
+    "gap": {"peak": g["cumulative_gap_manwon"]["10"], "cum": [g["cumulative_gap_manwon"][str(t)] for t in range(1, 11)]},  # 졸업 후 연차별 누적으로 덜 번 돈(만 원)
     "breakEven": {"lo": min(need), "hi": max(need), "ciHi": be["ci_upper_pct"], "years": round(be["years_to_recover_at_ci_upper"]),
                   "base": be["base_annual_manwon"], "retireYears": be["years_after_t10"]},
     "split": {"hum": {"pct": hum["pct"], "ci": hum["ci"], "n": hum["n_grad_people"], "need": deep["split_break_even"]["인문"]["required_premium_pct_optimistic"]},

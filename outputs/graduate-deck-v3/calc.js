@@ -87,5 +87,5 @@
     return {state: st, render, set(next) { Object.assign(st, next); return render(); }};
   }
 
-  window.BreakevenCalc = {compute, mount, FIELDS, RETIRE};
+  window.BreakevenCalc = {compute, mount, chart, FIELDS, RETIRE};
 })();
